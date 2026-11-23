@@ -89,11 +89,7 @@ for insert to authenticated with check (
  where h.id=household_id and h.owner_id=(select auth.uid()))
 );
 create policy finance_strategy_member_read on public.finance_strategy_members
-for select to authenticated using (
- user_id = (select auth.uid()) or exists (
- select 1 from public.finance_strategy_households h
- where h.id=household_id and h.owner_id=(select auth.uid()))
-);
+for select to authenticated using (user_id = (select auth.uid()));
 create policy finance_strategy_member_accept on public.finance_strategy_members
 for insert to authenticated with check (
  user_id=(select auth.uid()) and exists (
@@ -134,19 +130,18 @@ for select to authenticated using (
 );
 create policy finance_strategy_approval_create on public.finance_strategy_approvals
 for insert to authenticated with check (
- exists (select 1 from public.finance_strategy_proposals p
- join public.finance_strategy_households h on h.id=p.household_id
- where p.id=proposal_id and p.household_id=household_id and h.owner_id=(select auth.uid()))
- and (approver_id=(select auth.uid()) or exists (
- select 1 from public.finance_strategy_members m
- where m.household_id=household_id and m.user_id=approver_id))
+ approver_id=(select auth.uid())
+ and exists (select 1 from public.finance_strategy_proposals p
+  where p.id=proposal_id and p.household_id=household_id)
+ and exists (select 1 from public.finance_strategy_households h
+  where h.id=household_id)
 );
 create policy finance_strategy_approval_decide on public.finance_strategy_approvals
 for update to authenticated
 using (approver_id=(select auth.uid()))
 with check (approver_id=(select auth.uid()));
 
--- Before production: test as two real authenticated users + stranger + anon.
+-- Candidate requires trusted proposal/amount assignment; an approver currently proposes their own amount. Not production ready.\n-- Before production: test as two real authenticated users + stranger + anon.
 -- Verify invite-only membership, inability to alter another approval, and
 -- duplicate/replay cases. Add proposal immutability and decision audit mechanism
 -- before enabling financial workflows. Do not treat this candidate as deployed.
