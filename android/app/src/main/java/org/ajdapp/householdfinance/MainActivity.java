@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(3));
         bar.gravity = android.view.Gravity.TOP;
         shell.addView(progress, bar);
+        installNavigation(shell);
         setContentView(shell);
 
         WebSettings settings = browser.getSettings();
@@ -122,6 +123,59 @@ public final class MainActivity extends Activity {
         else browser.loadUrl(FINANCE_URL);
     }
 
+    // Only the app origin can send presentation state. No account or ledger data crosses this channel.
+    private void installNavigation(FrameLayout shell) {
+        if (!androidx.webkit.WebViewFeature.isFeatureSupported(
+                androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        android.widget.RadioGroup bar = new android.widget.RadioGroup(this);
+        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(Color.rgb(19,28,46));
+        bar.setVisibility(View.GONE);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1,-2);
+        params.gravity = android.view.Gravity.BOTTOM;
+        shell.addView(bar,params);
+        String[] labels = {"Home","Expenses","Calendar","Plans","More"};
+        for (int i=0; i<labels.length; i++) {
+            int index=i;
+            android.widget.RadioButton item = new android.widget.RadioButton(this);
+            item.setId(View.generateViewId());
+            item.setButtonDrawable(null);
+            item.setGravity(android.view.Gravity.CENTER);
+            item.setMinHeight(dp(54));
+            item.setPadding(0,dp(6),0,dp(6));
+            item.setText(labels[i]);
+            item.setTextSize(12);
+            item.setTextColor(new android.content.res.ColorStateList(
+                new int[][]{{android.R.attr.state_checked},{}},
+                new int[]{Color.rgb(56,189,248),Color.rgb(248,250,252)}));
+            item.setOnClickListener(v -> browser.evaluateJavascript(
+                    "window.financeNavigate?.("+index+")",null));
+            bar.addView(item,new android.widget.RadioGroup.LayoutParams(0,-2,1f));
+        }
+        bar.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            if (browser==null || v.getVisibility()!=View.VISIBLE) return;
+            FrameLayout.LayoutParams layout=(FrameLayout.LayoutParams)browser.getLayoutParams();
+            if(layout.bottomMargin!=b-t){layout.bottomMargin=b-t; browser.setLayoutParams(layout);}
+        });
+        androidx.webkit.WebViewCompat.addWebMessageListener(browser,"financeTabs",
+            java.util.Collections.singleton("https://finances.jhamal16.workers.dev"),
+            (view,message,origin,mainFrame,reply) -> {
+                if (!mainFrame) return;
+                try {
+                    org.json.JSONObject state = new org.json.JSONObject(message.getData());
+                    int index=state.getInt("index");
+                    if(index<0 || index>=bar.getChildCount()) return;
+                    bar.check(bar.getChildAt(index).getId());
+                    boolean visible=state.getBoolean("visible");
+                    bar.setVisibility(visible?View.VISIBLE:View.GONE);
+                    bar.measure(View.MeasureSpec.makeMeasureSpec(shell.getWidth(),View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                    FrameLayout.LayoutParams layout=(FrameLayout.LayoutParams)view.getLayoutParams();
+                    layout.bottomMargin=visible?bar.getMeasuredHeight():0;
+                    view.setLayoutParams(layout);
+                } catch (org.json.JSONException ignored) { }
+            });
+    }
     private boolean isTrusted(Uri uri) {
         String scheme = uri.getScheme(), host = uri.getHost();
         return "https".equalsIgnoreCase(scheme)
