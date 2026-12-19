@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Household Finance Dashboard</title>
 
     <meta name="theme-color" content="#090d16">
@@ -1481,7 +1481,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
   if (window.__ajdAppearanceV2) return;
   window.__ajdAppearanceV2 = true;
   const app = "finance";
-  const surfaces = ".tab-nav,.side-drawer,.auth-card,.picker-card,.modal-content,.finance-guide-panel,.date-info-bar,.btn-icon-hdr";
+  const surfaces = ".tab-nav,.side-drawer";
   const storageKey = 'ajd_glass_appearance_v2';
   const root = document.documentElement;
   const nativeModes = {
@@ -1502,7 +1502,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
   try {
     const saved = JSON.parse(read(storageKey) || 'null');
     if (saved && typeof saved === 'object') {
-      state.enabled = false; // Glass is opt-in every page load.
+      state.remember = saved.remember === true; state.enabled = state.remember && saved.enabled === true;
       state.level = Number.isFinite(Number(saved.level)) ? Math.max(0, Math.min(100, Number(saved.level))) : 8;
       state.amoled = typeof saved.amoled === 'boolean' ? saved.amoled : state.amoled;
       state.previous = typeof saved.previous === 'string' ? saved.previous : state.previous;
@@ -1543,6 +1543,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     const summary = document.getElementById('ajdAppearanceSummary');
     if (summary) summary.textContent = 'Glass ' + (state.enabled ? 'on' : 'off') + ' · AMOLED ' + (state.amoled ? 'on' : 'off');
     if (!dialog) return;
+    dialog.querySelector('#fnRemember').checked = !!state.remember;
     dialog.querySelector('#ajdGlassEnabled').checked = state.enabled;
     const range = dialog.querySelector('#ajdGlassTint');
     range.value = String(state.level); range.disabled = !state.enabled;
@@ -1671,14 +1672,16 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     dialog=document.createElement('dialog'); dialog.className='ajd-appearance-dialog'; dialog.id='ajdAppearanceDialog';
     dialog.setAttribute('aria-labelledby','ajdAppearanceTitle');
     dialog.innerHTML=`<div class="ajd-appearance-inner">
-      <div class="ajd-appearance-head"><div><h2 id="ajdAppearanceTitle">Liquid Glass</h2><p>Make the look your own.</p></div><button class="ajd-close" type="button" aria-label="Close appearance settings">×</button></div>
+      <div class="ajd-appearance-head"><div><h2 id="ajdAppearanceTitle">Liquid Glass</h2><p>Adjust navigation and menu transparency.</p></div><button class="ajd-close" type="button" aria-label="Close appearance settings">×</button></div>
       <div class="ajd-appearance-row"><span><strong>Liquid Glass</strong><small>Translucent navigation and controls</small></span><label class="ajd-appearance-switch"><input id="ajdGlassEnabled" type="checkbox" role="switch" aria-label="Enable Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
+      <div class="ajd-appearance-row"><span><strong>Remember Liquid Glass</strong><small>Keep this setting when you reopen the app.</small></span><label class="ajd-appearance-switch"><input id="fnRemember" type="checkbox" role="switch" aria-label="Remember Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
       <div class="ajd-glass-demo" id="ajdGlassDemo" aria-label="Live Liquid Glass preview"><div class="ajd-glass-demo-scroll" tabindex="0" aria-label="Scroll preview content"><div class="ajd-glass-demo-art">Your apps, your style.</div><div class="ajd-glass-demo-copy">Scroll this preview to see the controls float over the content.</div></div><div class="ajd-glass-demo-bar" aria-hidden="true">☰ &nbsp; ⌕ &nbsp; Search</div></div>
       <div><div class="ajd-appearance-range-head"><label for="ajdGlassTint">Glass tint</label><output id="ajdGlassLevel" for="ajdGlassTint">8% tint</output></div><input type="range" id="ajdGlassTint" min="0" max="100" step="1" value="8" aria-describedby="ajdGlassDescription"><div class="ajd-appearance-range-ends"><span>Clear</span><span>Tinted</span></div><p class="ajd-appearance-help" id="ajdGlassDescription">Clear is more transparent; tinted adds opacity and contrast.</p></div>
       <div class="ajd-appearance-row"><span><strong>AMOLED black</strong><small>Use a true black background</small></span><label class="ajd-appearance-switch"><input id="ajdAmoledEnabled" type="checkbox" role="switch" aria-label="Enable AMOLED black"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
       <p class="ajd-appearance-status" id="ajdAppearanceSaveStatus" role="status"></p>
     </div>`;
     document.body.appendChild(dialog);
+    dialog.querySelector('#fnRemember').onchange=e=>{state.remember=e.target.checked;persist();apply()};
     const close=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');if(opener?.isConnected)opener.focus()}};
     dialog.querySelector('.ajd-close').addEventListener('click',close);
     dialog.addEventListener('click',event=>{if(event.target===dialog)close()});
@@ -1697,11 +1700,11 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     if (document.getElementById('ajdAppearanceTrigger')) return;
     const button=document.createElement('button');button.type='button';button.id='ajdAppearanceTrigger';
     button.className='ajd-appearance-trigger';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','ajdAppearanceDialog');
-    button.textContent='⚙';button.title='Appearance settings';button.setAttribute('aria-label','Appearance settings: Liquid Glass and AMOLED');button.addEventListener('click',openAppearance);
+    button.textContent='Edit appearance';button.title='Appearance settings';button.setAttribute('aria-label','Appearance settings: Liquid Glass and AMOLED');button.addEventListener('click',openAppearance);
     let mounted=false;
     if (app === 'finance') {
       const view=document.getElementById('mainSettingsView');
-      if(view){const card=document.createElement('div');card.id='ajdAppearanceSettingsCard';card.className='settings-card';card.innerHTML='<div class="settings-card-heading"><h3>✨ Liquid Glass &amp; AMOLED</h3><p>Adjust glass transparency or choose a true-black background on this device.</p></div><p class="settings-muted-note" id="ajdAppearanceSummary"></p>';card.appendChild(button);view.prepend(card);mounted=true;}
+      if(view){const card=document.createElement('div');card.id='ajdAppearanceSettingsCard';card.className='settings-card';card.innerHTML='<div class="settings-card-heading"><h3>Liquid Glass &amp; AMOLED</h3><p>Adjust glass transparency or choose a true-black background on this device.</p></div><p class="settings-muted-note" id="ajdAppearanceSummary"></p>';card.appendChild(button);view.prepend(card);mounted=true;}
     } else if (app === 'break') {
       const settings=document.getElementById('settings-panel');if(settings){settings.appendChild(button);mounted=true;}
     } else if (app === 'study') {
@@ -1810,7 +1813,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
 <div class="side-drawer" id="sideDrawer">
     <div class="drawer-header">
-        <span class="drawer-title">Navigation Menu</span>
+        <span class="drawer-title">All tools</span>
         <button class="btn-close-drawer" onclick="closeDrawer()">&times;</button>
     </div>
     <div class="drawer-nav">
@@ -1903,7 +1906,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
 
         <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
-            <div class="finance-shared-heading"><h1 id="mainPageHeaderTitle">Household Dashboard</h1><span class="finance-shared-heading-tag" title="All registered, verified Finance emails share and edit the same finances">🌐 Shared Household</span></div>
+            <div class="finance-shared-heading"><h1 id="mainPageHeaderTitle">Household Dashboard</h1><span class="finance-shared-heading-tag" title="All registered, verified Finance emails share and edit the same finances">Shared household</span></div>
             <span class="save-indicator" id="saveIndicator">✓ Synced</span>
             <button type="button" class="btn-secondary finance-calendar-header-link" onclick="switchMainPage('calendar')" title="Open bills calendar">📅 Bills Calendar</button>
         </div>
@@ -2460,7 +2463,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
         
         <div class="settings-card" id="financeSharingSettings">
- <div class="settings-card-heading"><h3>🌐 Shared Household Cloud</h3>
+ <div class="settings-card-heading"><h3>Shared household Cloud</h3>
  <p><strong>One shared household</strong> for all registered Finance email accounts. Everyone signed in can view and edit the same Dashboard, Profiles, Money Allocation, Payment Plans, Pay in 4, Purchase Plans and ESSO records.</p></div>
  <p class="settings-muted-note"><strong>Privacy:</strong> All current and future registered Finance accounts can access these household finances. Limit registration to trusted household members. The original account-specific documents are preserved in Supabase backups.</p>
  <div class="settings-button-row">
@@ -2572,7 +2575,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     <!-- Read-only bill calendar from the existing saved finance records. -->
     <section id="mainCalendarView" class="finance-bills-calendar" style="display:none" aria-labelledby="financeCalendarTitle">
       <div class="finance-calendar-head">
-        <div><h2 id="financeCalendarTitle">📅 Bills Calendar</h2><p>View the due dates for existing household bills and ESSO payments. Select a day to see details.</p></div>
+        <div><h2 id="financeCalendarTitle">📅 Bills Calendar</h2><p>Select a day to see bills and ESSO payments.</p></div>
         <button type="button" class="btn-secondary" onclick="switchMainPage('dashboard')">Household Dashboard</button>
       </div>
       <div class="finance-calendar-toolbar">
@@ -2591,15 +2594,15 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     <!-- MAIN PAGE 1: Household Dashboard View -->
     <div id="mainDashboardView">
         <div class="finance-calendar-shortcut"><button type="button" class="btn-add" onclick="switchMainPage('calendar')">📅 View Bills Calendar</button><span>See due dates, upcoming payments, and overdue bills in one place.</span></div>
-        <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:12px;">🔁 Automatic month rollover is on. Recurring entries are copied forward after cloud sync; previous months and payment history stay intact.</p>
+        <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:12px;">Recurring entries roll over after cloud sync. Previous months stay intact.</p>
         <!-- Date & Month Indicator Bar -->
         <div class="date-info-bar">
             <div class="date-info-item">
-                <span class="date-info-label">📅 Selected Month:</span>
+                <span class="date-info-label">Selected month</span>
                 <span class="date-info-value" id="selectedMonthDisplay" style="color: var(--accent-his);">October 2026</span>
             </div>
             <div class="date-info-item">
-                <span class="date-info-label">📆 Today:</span>
+                <span class="date-info-label">Today</span>
                 <span class="date-info-value" id="todaysDateDisplay">Sunday, Oct 11, 2026</span>
             </div>
         </div>
@@ -2852,7 +2855,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
     <!-- MAIN PAGE 2: Money Allocation View -->
     <div id="mainAllocationView" style="display: none;">
-      <div class="finance-profile-switcher"><label for="mainAllocationViewProfileSelect">👤 Profile</label><select id="mainAllocationViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
+      <div class="finance-profile-switcher"><label for="mainAllocationViewProfileSelect">Profile</label><select id="mainAllocationViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
 <div data-finance-shared-banner hidden role="status" class="finance-shared-banner"></div>
         <div class="tab-nav" style="margin-bottom: 20px;">
             <button class="tab-btn active his-active" id="allocHisBtn" onclick="switchAllocPerson('his')">His Weekly Allocation</button>
@@ -2943,7 +2946,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
                 
                 <div class="ocr-upload-group" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <button type="button" class="btn-ocr" onclick="document.getElementById('essoScanFileInput').click()">
-                        📷 Upload File / Photo / Paste
+                        Scan or upload a payment
                     </button>
                 </div>
 
@@ -2999,7 +3002,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
     <!-- MAIN PAGE 4: Payment Plans View -->
     <div id="mainPaymentPlanView" style="display: none;">
-      <div class="finance-profile-switcher"><label for="mainPaymentPlanViewProfileSelect">👤 Profile</label><select id="mainPaymentPlanViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
+      <div class="finance-profile-switcher"><label for="mainPaymentPlanViewProfileSelect">Profile</label><select id="mainPaymentPlanViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
 <div data-finance-shared-banner hidden role="status" class="finance-shared-banner"></div>
         <div class="summary-grid">
             <div class="stat-card">
@@ -3070,7 +3073,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
     <!-- PAY IN FOUR TRACKER -->
     <section id="mainPayFourView" style="display:none;">
-      <div class="finance-profile-switcher"><label for="mainPayFourViewProfileSelect">👤 Profile</label><select id="mainPayFourViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
+      <div class="finance-profile-switcher"><label for="mainPayFourViewProfileSelect">Profile</label><select id="mainPayFourViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
 <div data-finance-shared-banner hidden role="status" class="finance-shared-banner"></div>
       <div class="summary-grid">
         <div class="stat-card"><h3>Total Purchased</h3><div class="amount" id="p4Total" style="color:var(--accent-combined)">$0.00</div></div>
@@ -3110,7 +3113,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
     <!-- MAIN PAGE 5: Purchase Plan View -->
     <div id="mainPurchasePlanView" style="display: none;">
-      <div class="finance-profile-switcher"><label for="mainPurchasePlanViewProfileSelect">👤 Profile</label><select id="mainPurchasePlanViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
+      <div class="finance-profile-switcher"><label for="mainPurchasePlanViewProfileSelect">Profile</label><select id="mainPurchasePlanViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
 <div data-finance-shared-banner hidden role="status" class="finance-shared-banner"></div>
         <div class="summary-grid">
             <div class="stat-card">
@@ -8825,6 +8828,183 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     // or automatic rollover run while signed out.
     void initializeFinanceAuth();
 
+</script>
+
+<style>
+:root{
+ --fn-gap:8px; --fn-hit:44px; --fn-round:22px; --fn-label:.8rem;
+ --fn-ink:var(--accent-his); --fn-fill:color-mix(in srgb,var(--fn-ink) 15%,transparent);
+ --fn-edge:color-mix(in srgb,var(--text) 21%,transparent);
+ --fn-safe:calc(env(safe-area-inset-bottom,0px) + var(--fn-gap));
+ --fn-space:calc(var(--fn-height,120px) + var(--fn-safe) + 16px);
+}
+#financeNav{display:none}
+@media screen {
+ .container button.btn-ocr{background:var(--card-bg);color:var(--accent-his);border:1px solid var(--card-border);min-height:var(--fn-hit)}
+ .container .categories-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+ #financeNav button,.container button:not(:disabled):not(.finance-header-logout),#sideDrawer button{transition:none;filter:none;transform:none}
+ #financeNav button:hover,.container button:not(:disabled):hover,#sideDrawer button:hover{box-shadow:none;transform:none;filter:none}
+ .container .expense-stat.active{background:var(--fn-fill);border-color:var(--fn-ink);box-shadow:none}
+ .finance-calendar-head>button{display:none}
+ .container .finance-calendar-legend span,.container .finance-calendar-summary span{border:0;background:none;padding:4px 0}
+ .container .finance-calendar-legend,.container .finance-calendar-summary{gap:4px 12px}
+ .container .finance-calendar-summary{border-block:1px solid var(--card-border);padding:8px 0}
+ .container .finance-profile-switcher,.container .settings-card,.container .finance-todo-page,.container .finance-profile-card{box-shadow:none}
+ @media(prefers-reduced-motion:reduce){body *,body *:before,body *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}}
+ .finance-calendar-shortcut,.finance-calendar-header-link{display:none!important}
+ #mainPageHeaderTitle{background:none;-webkit-text-fill-color:currentColor;color:var(--text);font-size:clamp(1.32rem,3vw,1.8rem)}
+ .finance-shared-heading-tag{padding:0;background:none;border:0;color:var(--text-muted);font-size:var(--fn-label)}
+ #financeProfilesTitle,#expensePageTitle,#financeTodoHeading,#financeOwedHeading,#settingsPageTitle,#financeCalendarTitle{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .container .summary-grid{background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;gap:0;overflow:hidden}
+ .summary-grid .stat-card{min-width:0;box-shadow:none;border:none;border-radius:0;background:none;padding:16px}
+ .summary-grid .stat-card h3{letter-spacing:normal;text-transform:none;color:var(--text-muted);font-size:.9rem}
+ .summary-grid .stat-card .amount{overflow-wrap:anywhere;font-size:clamp(1.16rem,2vw,1.6rem)}
+ .container button.btn-add,.auth-panel button.btn-add{background:var(--accent-his);color:var(--bg);box-shadow:none;min-height:var(--fn-hit)}
+ .container .finance-profile-item.active{background:var(--fn-fill)}
+ .header-controls{width:100%;justify-content:flex-end}
+ .container .date-info-label{letter-spacing:normal;text-transform:none}
+ @media(max-width:600px){
+  .container .summary-grid{grid-template-columns:1fr}
+  .summary-grid .stat-card{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--fn-gap);padding:12px 16px}
+  .summary-grid .stat-card+.stat-card{border-top:1px solid var(--card-border)}
+  .summary-grid .stat-card h3{margin:0;flex:1 1 45%}
+  .container input:not([type=checkbox],[type=radio]),.container select,.auth-panel input,.container textarea{font-size:1rem}
+ }
+ body.finance-authenticated #financeNav{
+  position:fixed;z-index:1100;bottom:var(--fn-safe);left:50%;transform:translateX(-50%);
+  width:min(780px,calc(100% - 16px));display:flex;align-items:stretch;
+  padding:4px;border-radius:var(--fn-round);border:1px solid var(--fn-edge);
+  background:var(--card-bg);box-shadow:0 8px 24px color-mix(in srgb,var(--bg) 45%,transparent)
+ }
+ body.finance-authenticated .container{padding-bottom:var(--fn-space)}
+ html:has(.finance-authenticated){scroll-padding-bottom:var(--fn-space)}
+ body.finance-authenticated .header-left-group,#mainDashboardView>.tab-nav{display:none!important}
+ .header-controls{margin-inline-start:auto;flex-wrap:wrap}
+ .header-controls .btn-icon-hdr,.drawer-tab-open,.btn-close-drawer{min-width:var(--fn-hit);min-height:var(--fn-hit)}
+ #financeNav button{display:flex;flex:1;align-items:center;justify-content:center;gap:4px;min-height:var(--fn-hit);
+  border:0;border-radius:calc(var(--fn-round) - 4px);background:none;color:var(--text);
+  font-weight:600;font-size:var(--fn-label);cursor:pointer}
+ #financeNav svg{width:20px;height:20px;flex-shrink:0}
+ #financeNav button[aria-current],#financeNav button[aria-expanded=true],
+ .drawer-nav-row .drawer-link.active{color:var(--fn-ink);background:var(--fn-fill);font-weight:700;box-shadow:none}
+ #financeNav [data-go=her]{--fn-ink:color-mix(in srgb,var(--accent-hers) 68%,var(--text))}
+ #financeNav [data-go=her][aria-current]{background:color-mix(in srgb,var(--accent-hers) 13%,transparent)}
+ #financeNav button:active{background:var(--fn-fill)}
+ :is(#financeNav,.side-drawer,.container) :focus-visible{outline:2px solid var(--accent-his);outline-offset:2px}
+ .drawer-nav-row .drawer-link,.drawer-nav-row .drawer-tab-open{min-height:var(--fn-hit);transition:none}
+ .drawer-nav-row .drawer-link{display:flex;align-items:center;gap:var(--fn-gap);font-weight:600}
+ .drawer-nav-row .drawer-link svg{width:20px;height:20px;flex:none}
+ .container .tab-btn{transition:none}
+ .container .tab-btn.active,.finance-profile-item.active{filter:none;box-shadow:none}
+ .container .tab-btn.active{box-shadow:inset 0 -2px currentColor}
+ .container :is(td,.amount,.stat-value,input[type=number]){font-variant-numeric:tabular-nums}
+ #mainPageHeaderTitle{overflow-wrap:anywhere;text-wrap:balance}
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html.ajd-glass-on body.finance-authenticated #financeNav,html.ajd-glass-on #sideDrawer{
+   background:color-mix(in srgb,var(--bg) calc(64% + var(--ajd-glass-alpha) * 150%), transparent)!important;
+   backdrop-filter:blur(24px) saturate(150%)!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;
+   box-shadow:inset 0 1px var(--fn-edge),0 8px 24px color-mix(in srgb,var(--bg) 40%,transparent)!important
+  }
+ }
+ @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  html.ajd-glass-on body.finance-authenticated #financeNav,html.ajd-glass-on body #sideDrawer,html.ajd-glass-on body .tab-nav{
+   background:var(--card-bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ }
+ @media(max-width:779px){
+  body.finance-authenticated #financeNav{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));row-gap:4px}
+  #financeNav button{grid-column:span 3;flex-direction:column;font-size:clamp(.68rem,2.9vw,.8rem);padding:4px 0}
+  #financeNav button.secondary{grid-row:1;grid-column:span 5;flex-direction:row;font-size:var(--fn-label)}
+  #financeNav button.secondary svg{width:16px;height:16px}
+ }
+ #financeNav.native button:not(.secondary){display:none}
+ #financeNav.native{--fn-safe:4px}
+ body.finance-authenticated #financeNav.native{display:flex;max-width:440px}
+ #financeNav.native button.secondary{flex-direction:row}
+ @media(hover:hover){#financeNav button:hover{background:var(--fn-fill)}}
+ @media(prefers-reduced-motion:reduce){#sideDrawer,#drawerOverlay,.ajd-appearance-track,.ajd-appearance-track:after{transition:none!important}}
+}
+</style>
+<nav id="financeNav" aria-label="Household finance"></nav>
+<script>
+(()=>{
+ const nav=document.getElementById('financeNav'), drawer=document.getElementById('sideDrawer');
+ const icons={
+ dashboard:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
+ expenses:'M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6M9 12h4',
+ calendar:'M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2M8 17h2',
+ paymentPlan:'M3 5h18v14H3ZM3 10h18M7 15h4',
+ esso:'M12 3a9 9 0 1 0 .01 0M12 7v5l4 2',
+ his:'M12 3a4 4 0 1 0 .01 0M4 21a8 7 0 0 1 16 0',
+ her:'M12 3a4 4 0 1 0 .01 0M4 21a8 7 0 0 1 16 0',
+ more:'M5 12h.2m6.8 0h.2m6.8 0h.2',
+ allocation:'M4 3v18h16M9 16V9m5 7V4m5 12v-5',
+ payFour:'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z',
+ purchasePlan:'M3 4h3l3 12h10l2-8H7M10 20h.1m8 0h.1',
+ todo:'M4 6l2 2 4-5M13 6h8M4 16l2 2 4-5m3 3h8',
+ owed:'M3 5h17v15H3ZM21 10h-7v5h7Z',
+ profiles:'M9 4a4 4 0 1 0 .01 0M2 21a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6',
+ settings:'M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9ZM13 14h4v6h-4Z'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(k==='more'?3.5:1.8)+'" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>';
+ const items=[['esso','ESSO'],['his','His'],['her','Hers'],['dashboard','Home'],['expenses','Expenses'],['calendar','Calendar'],['paymentPlan','Plans'],['more','More']];
+ const primary=['dashboard','expenses','calendar','paymentPlan','more'];
+ const tabs={his:'page1',her:'page2',dashboard:'page3'};
+ for(const [k,label] of items){
+  const b=document.createElement('button'); b.type='button'; b.dataset.go=k;
+  if(!primary.includes(k)) b.className='secondary';
+  if(k==='more') b.setAttribute('aria-controls','sideDrawer');
+  if(k==='dashboard') b.title='Combined household dashboard';
+  if(k==='paymentPlan') b.title='Payment Plans';
+  b.innerHTML=icon(k)+'<span>'+label+'</span>';b.onclick=()=>go(k);nav.append(b);
+ }
+ const links=[...drawer.querySelectorAll('.drawer-link')];
+ const key=b=>b.id[3].toLowerCase()+b.id.slice(4);
+ for(const b of links){
+  b.firstChild.textContent=b.firstChild.textContent.replace(/^\S+\s+/,'');
+  b.insertAdjacentHTML('afterbegin',icon(key(b)));
+ }
+ const more=nav.lastElementChild,close=drawer.querySelector('.btn-close-drawer');
+ close.setAttribute('aria-label','Close menu');
+ const title=document.querySelector('#mainPageHeaderTitle');title.tabIndex=-1;
+ function go(k){
+  if(!document.body.classList.contains('finance-authenticated')||!items.some(([name])=>name===k))return;
+  if(k==='more'){if(drawer.classList.contains('open'))closeDrawer();else{openDrawer();close.focus()}return}
+  switchMainPage(tabs[k]?'dashboard':k);
+  if(tabs[k])switchDashboardTab(tabs[k]);
+  window.scrollTo({top:0,behavior:'instant'});sync();
+ }
+ window.financeNavigate=i=>{if(Number.isInteger(i)&&primary[i])go(primary[i])};
+ const bridge=window.webkit?.messageHandlers?.financeTabs||window.financeTabs;
+ let last='';
+ function sync(){
+  const open=drawer.classList.contains('open'),active=links.find(b=>b.classList.contains('active'));
+  const view=active?key(active):'dashboard';
+  const page=document.querySelector('#mainDashboardView .tab-btn.active')?.dataset.page;
+  const selected=view==='dashboard'?(Object.keys(tabs).find(k=>tabs[k]===page)||view):view;
+  if(view==="dashboard")title.textContent=({his:"His dashboard",her:"Her dashboard",dashboard:"Household Dashboard"})[selected];
+  const current=open?"more":items.some(([k])=>k===selected)?selected:'more';
+  for(const b of nav.children){
+   if(b.dataset.go===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+   b.style.order=({dashboard:1,expenses:2,calendar:3,paymentPlan:4,esso:5,his:6,her:7,more:8})[b.dataset.go];
+  }
+  more.setAttribute('aria-expanded',String(open));
+  if(!open&&drawer.contains(document.activeElement))title.focus({preventScroll:true});
+  drawer.inert=!open;
+  nav.inert=open;
+  if(bridge){
+   const visible=document.body.classList.contains('finance-authenticated')&&!open&&!document.querySelector('dialog[open],.modal.active,.picker-modal.active,.finance-guide-overlay:not([hidden])');
+   const msg=JSON.stringify({visible,index:open?4:primary.includes(view)?primary.indexOf(view):4,glass:document.documentElement.classList.contains('ajd-glass-on')});
+   if(last!==msg){try{bridge.postMessage(msg);last=msg;nav.classList.add('native')}catch{nav.classList.remove('native')}}
+  }
+ }
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open')){closeDrawer();sync();more.focus()}});
+ const observer=new MutationObserver(sync);
+ for(const node of [document.body,document.documentElement,drawer,...links,...document.querySelectorAll('#mainDashboardView .tab-btn')])observer.observe(node,{attributes:true,attributeFilter:['class']});
+ if(bridge) new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","class","hidden"]});
+ new ResizeObserver(()=>document.documentElement.style.setProperty('--fn-height',nav.offsetHeight+'px')).observe(nav);
+ sync();
+})();
 </script>
 
 </body>
