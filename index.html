@@ -2274,7 +2274,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
           <span>Total: <strong id="financeTodoTotal">0</strong></span></div>
       </div>
       <div class="finance-todo-card">
-        <div class="finance-entry-toggle"><button type="button" class="btn-add" id="financeTodoOpenForm" aria-controls="financeEntryDialog_todo" aria-haspopup="dialog" aria-expanded="false" onclick="financeToggleEntryForm('todo')">＋ Add Task</button><span class="finance-todo-note">Select Add Task to enter information.</span></div>
+        <div class="finance-entry-toggle"><button type="button" class="btn-add" id="financeTodoOpenForm" aria-controls="financeEntryDialog_todo" aria-haspopup="dialog" aria-expanded="false" onclick="financeToggleEntryForm('todo')">＋ Add Task</button></div>
         
       <div class="finance-guide-overlay finance-entry-modal" id="financeEntryDialog_todo" role="dialog" aria-modal="true" aria-labelledby="financeTodoFormTitle" hidden onkeydown="financeEntryDialogKeydown(event,'todo')">
         <div class="finance-guide-panel">
@@ -2329,7 +2329,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
       </div>
       <div class="finance-todo-card">
-        <div class="finance-entry-toggle"><button type="button" class="btn-add" id="financeOwedOpenForm" aria-controls="financeEntryDialog_owed" aria-haspopup="dialog" aria-expanded="false" onclick="financeToggleEntryForm('owed')">＋ Add What I Owe</button><span class="finance-todo-note">Select Add What I Owe to enter information.</span></div>
+        <div class="finance-entry-toggle"><button type="button" class="btn-add" id="financeOwedOpenForm" aria-controls="financeEntryDialog_owed" aria-haspopup="dialog" aria-expanded="false" onclick="financeToggleEntryForm('owed')">＋ Add What I Owe</button></div>
         
       <div class="finance-guide-overlay finance-entry-modal" id="financeEntryDialog_owed" role="dialog" aria-modal="true" aria-labelledby="financeOwedFormTitle" hidden onkeydown="financeEntryDialogKeydown(event,'owed')">
         <div class="finance-guide-panel">
@@ -7230,7 +7230,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         document.getElementById('p4Paid').textContent=p4Money(paid);
         document.getElementById('p4Remaining').textContent=p4Money(total-paid);
         const nxt=document.getElementById('p4Next');
-        nxt.textContent=next?`${p4Money(next.amountCents)} · ${p4Date(next.dueDate).toLocaleDateString()} (${next.provider})`:'All paid!';
+        nxt.textContent=next?`${p4Money(next.amountCents)} · ${p4Date(next.dueDate).toLocaleDateString()} (${next.provider})`:plans.length?'All paid!':'No plans yet';
         nxt.style.color=next&&next.dueDate<p4YMD(new Date())?'var(--urgent)':'var(--text)';
         const visible=plans.filter(p=>[p.provider,p.store,p.description,p.owner].some(v=>String(v||'').toLowerCase().includes(search)));
         visible.sort((a,b)=>a.endDate.localeCompare(b.endDate));
@@ -8840,6 +8840,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 }
 #financeNav{display:none}
 @media screen {
+ .container .date-info-bar{flex-wrap:wrap}
  .container button.btn-ocr{background:var(--card-bg);color:var(--accent-his);border:1px solid var(--card-border);min-height:var(--fn-hit)}
  .container .categories-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
  #financeNav button,.container button:not(:disabled):not(.finance-header-logout),#sideDrawer button{transition:none;filter:none;transform:none}
@@ -8879,7 +8880,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
  }
  body.finance-authenticated .container{padding-bottom:var(--fn-space)}
  html:has(.finance-authenticated){scroll-padding-bottom:var(--fn-space)}
- body.finance-authenticated .header-left-group,#mainDashboardView>.tab-nav{display:none!important}
+ body.finance-authenticated:has(#financeNav button) .header-left-group,body:has(#financeNav button) #mainDashboardView>.tab-nav{display:none!important}
  .header-controls{margin-inline-start:auto;flex-wrap:wrap}
  .header-controls .btn-icon-hdr,.drawer-tab-open,.btn-close-drawer{min-width:var(--fn-hit);min-height:var(--fn-hit)}
  #financeNav button{display:flex;flex:1;align-items:center;justify-content:center;gap:4px;min-height:var(--fn-hit);
@@ -8980,6 +8981,10 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
  function sync(){
   const open=drawer.classList.contains('open'),active=links.find(b=>b.classList.contains('active'));
   const view=active?key(active):'dashboard';
+  const scope=document.querySelector('.finance-shared-heading-tag');
+  const privatePage=view==='todo'||view==='owed';
+  const scopeText=privatePage?'Personal':view==='settings'?'Account and device':'Shared household';
+  if(scope.textContent!==scopeText){scope.textContent=scopeText;scope.removeAttribute('title')}
   const page=document.querySelector('#mainDashboardView .tab-btn.active')?.dataset.page;
   const selected=view==='dashboard'?(Object.keys(tabs).find(k=>tabs[k]===page)||view):view;
   if(view==="dashboard")title.textContent=({his:"His dashboard",her:"Her dashboard",dashboard:"Household Dashboard"})[selected];
@@ -8989,9 +8994,10 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
    b.style.order=({dashboard:1,expenses:2,calendar:3,paymentPlan:4,esso:5,his:6,her:7,more:8})[b.dataset.go];
   }
   more.setAttribute('aria-expanded',String(open));
-  if(!open&&drawer.contains(document.activeElement))title.focus({preventScroll:true});
+  if(!open&&drawer.contains(document.activeElement)){document.querySelector('.container').inert=false;title.focus({preventScroll:true})}
   drawer.inert=!open;
   nav.inert=open;
+  document.querySelector('.container').inert=open;
   if(bridge){
    const visible=document.body.classList.contains('finance-authenticated')&&!open&&!document.querySelector('dialog[open],.modal.active,.picker-modal.active,.finance-guide-overlay:not([hidden])');
    const msg=JSON.stringify({visible,index:open?4:primary.includes(view)?primary.indexOf(view):4,glass:document.documentElement.classList.contains('ajd-glass-on')});
