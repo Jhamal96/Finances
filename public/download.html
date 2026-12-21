@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-finance-ui="2" lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090d16">
@@ -71,6 +71,8 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 })();
 </script>
 
+
+
 <script data-ajd-appearance-v2>
 /* AJD appearance controls: device-local only; never touches app records. */
 (() => {
@@ -78,7 +80,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
   if (window.__ajdAppearanceV2) return;
   window.__ajdAppearanceV2 = true;
   const app = "finance";
-  const surfaces = ".tab-nav,.side-drawer,.auth-card,.picker-card,.modal-content,.finance-guide-panel,.date-info-bar,.btn-icon-hdr,.container > header,.wrap > nav,body > nav";
+  const surfaces = ".tab-nav,.side-drawer";
   const storageKey = 'ajd_glass_appearance_v2';
   const root = document.documentElement;
   const nativeModes = {
@@ -99,7 +101,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
   try {
     const saved = JSON.parse(read(storageKey) || 'null');
     if (saved && typeof saved === 'object') {
-      state.enabled = false; // Glass is opt-in every page load.
+      state.remember = saved.remember === true; state.enabled = state.remember && saved.enabled === true;
       state.level = Number.isFinite(Number(saved.level)) ? Math.max(0, Math.min(100, Number(saved.level))) : 8;
       state.amoled = typeof saved.amoled === 'boolean' ? saved.amoled : state.amoled;
       state.previous = typeof saved.previous === 'string' ? saved.previous : state.previous;
@@ -140,6 +142,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     const summary = document.getElementById('ajdAppearanceSummary');
     if (summary) summary.textContent = 'Glass ' + (state.enabled ? 'on' : 'off') + ' · AMOLED ' + (state.amoled ? 'on' : 'off');
     if (!dialog) return;
+    dialog.querySelector('#fnRemember').checked = !!state.remember;
     dialog.querySelector('#ajdGlassEnabled').checked = state.enabled;
     const range = dialog.querySelector('#ajdGlassTint');
     range.value = String(state.level); range.disabled = !state.enabled;
@@ -268,14 +271,16 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     dialog=document.createElement('dialog'); dialog.className='ajd-appearance-dialog'; dialog.id='ajdAppearanceDialog';
     dialog.setAttribute('aria-labelledby','ajdAppearanceTitle');
     dialog.innerHTML=`<div class="ajd-appearance-inner">
-      <div class="ajd-appearance-head"><div><h2 id="ajdAppearanceTitle">Liquid Glass</h2><p>Make the look your own.</p></div><button class="ajd-close" type="button" aria-label="Close appearance settings">×</button></div>
-      <div class="ajd-appearance-row"><span><strong>Liquid Glass</strong><small>Translucent navigation and controls</small></span><label class="ajd-appearance-switch"><input id="ajdGlassEnabled" type="checkbox" role="switch" aria-label="Enable Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
+      <div class="ajd-appearance-head"><div><h2 id="ajdAppearanceTitle">Liquid Glass</h2><p>Adjust transparency across Household Finance.</p></div><button class="ajd-close" type="button" aria-label="Close appearance settings">×</button></div>
+      <div class="ajd-appearance-row"><span><strong>Liquid Glass</strong><small>Translucent panels, menus and controls</small></span><label class="ajd-appearance-switch"><input id="ajdGlassEnabled" type="checkbox" role="switch" aria-label="Enable Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
+      <div class="ajd-appearance-row"><span><strong>Remember Liquid Glass</strong><small>Keep this setting when you reopen the app.</small></span><label class="ajd-appearance-switch"><input id="fnRemember" type="checkbox" role="switch" aria-label="Remember Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
       <div class="ajd-glass-demo" id="ajdGlassDemo" aria-label="Live Liquid Glass preview"><div class="ajd-glass-demo-scroll" tabindex="0" aria-label="Scroll preview content"><div class="ajd-glass-demo-art">Your apps, your style.</div><div class="ajd-glass-demo-copy">Scroll this preview to see the controls float over the content.</div></div><div class="ajd-glass-demo-bar" aria-hidden="true">☰ &nbsp; ⌕ &nbsp; Search</div></div>
       <div><div class="ajd-appearance-range-head"><label for="ajdGlassTint">Glass tint</label><output id="ajdGlassLevel" for="ajdGlassTint">8% tint</output></div><input type="range" id="ajdGlassTint" min="0" max="100" step="1" value="8" aria-describedby="ajdGlassDescription"><div class="ajd-appearance-range-ends"><span>Clear</span><span>Tinted</span></div><p class="ajd-appearance-help" id="ajdGlassDescription">Clear is more transparent; tinted adds opacity and contrast.</p></div>
       <div class="ajd-appearance-row"><span><strong>AMOLED black</strong><small>Use a true black background</small></span><label class="ajd-appearance-switch"><input id="ajdAmoledEnabled" type="checkbox" role="switch" aria-label="Enable AMOLED black"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
       <p class="ajd-appearance-status" id="ajdAppearanceSaveStatus" role="status"></p>
     </div>`;
     document.body.appendChild(dialog);
+    dialog.querySelector('#fnRemember').onchange=e=>{state.remember=e.target.checked;persist();apply()};
     const close=()=>{if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');if(opener?.isConnected)opener.focus()}};
     dialog.querySelector('.ajd-close').addEventListener('click',close);
     dialog.addEventListener('click',event=>{if(event.target===dialog)close()});
@@ -294,11 +299,11 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     if (document.getElementById('ajdAppearanceTrigger')) return;
     const button=document.createElement('button');button.type='button';button.id='ajdAppearanceTrigger';
     button.className='ajd-appearance-trigger';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','ajdAppearanceDialog');
-    button.textContent='⚙';button.title='Appearance settings';button.setAttribute('aria-label','Appearance settings: Liquid Glass and AMOLED');button.addEventListener('click',openAppearance);
+    button.textContent='Edit appearance';button.title='Appearance settings';button.setAttribute('aria-label','Appearance settings: Liquid Glass and AMOLED');button.addEventListener('click',openAppearance);
     let mounted=false;
     if (app === 'finance') {
       const view=document.getElementById('mainSettingsView');
-      if(view){const card=document.createElement('div');card.id='ajdAppearanceSettingsCard';card.className='settings-card';card.innerHTML='<div class="settings-card-heading"><h3>✨ Liquid Glass &amp; AMOLED</h3><p>Adjust glass transparency or choose a true-black background on this device.</p></div><p class="settings-muted-note" id="ajdAppearanceSummary"></p>';card.appendChild(button);view.prepend(card);mounted=true;}
+      if(view){const card=document.createElement('div');card.id='ajdAppearanceSettingsCard';card.className='settings-card';card.innerHTML='<div class="settings-card-heading"><h3>Liquid Glass &amp; AMOLED</h3><p>Adjust glass transparency or choose a true-black background on this device.</p></div><p class="settings-muted-note" id="ajdAppearanceSummary"></p>';card.appendChild(button);view.prepend(card);mounted=true;}
     } else if (app === 'break') {
       const settings=document.getElementById('settings-panel');if(settings){settings.appendChild(button);mounted=true;}
     } else if (app === 'study') {
@@ -316,6 +321,10 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     } else if (app === 'repair') {
       const section=document.getElementById('themeMode')?.closest('section');if(section){section.appendChild(button);mounted=true;}
     }
+    const welcome=document.querySelector('.hf-welcome-access');
+    if(welcome){welcome.appendChild(button);mounted=true}
+    const access=document.getElementById('hfLoginAppearance');
+    if(access)access.addEventListener('click',openAppearance);
     if(!mounted){const row=document.createElement('div');row.className='ajd-appearance-access no-print';row.appendChild(button);const header=document.querySelector('body > header,.container > header,.wrap > header,main > header,header');if(header)header.insertAdjacentElement('afterend',row);else document.body.prepend(row);}
     apply();
   }
@@ -343,7 +352,139 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
   new MutationObserver(()=>{const light=currentIsLight();if(root.classList.contains('ajd-glass-light')!==light)root.classList.toggle('ajd-glass-light',light)}).observe(root,{attributes:true,attributeFilter:['class','data-theme','data-appearance']});
 })();
 </script>
-
+<style id="household-design">
+/* Household Finance — shared page, form, and sheet styles */
+html[data-finance-ui]{
+ color-scheme:dark;--bg:#090d16;--card-bg:#131c2e;--card-border:#22324d;--text:#f8fafc;--text-muted:#adbed4;
+ --accent-his:#38bdf8;--accent-hers:#ec4899;--accent-combined:#a855f7;
+ --base:var(--bg);--panel:var(--card-bg);--ink:var(--text);--muted:var(--text-muted);--accent:var(--accent-his);--accent2:var(--accent-his);
+ --hf-radius:18px;--hf-inner:12px;--hf-pad:clamp(16px,2vw,24px);--hf-gap:12px;--hf-hit:44px;
+ --hf-line:color-mix(in srgb,var(--text) 15%,var(--bg));--hf-select:color-mix(in srgb,var(--accent-his) 15%,var(--bg));
+ --hf-material:var(--card-bg);--hf-filter:none;--hf-highlight:none;
+ --hf-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+ --hf-small:.875rem;--hf-title:clamp(1.375rem,3vw,1.875rem);
+}
+html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
+@media screen{
+ html[data-finance-ui] body,html[data-finance-ui] #financeAuthGate{
+  background:var(--bg);color:var(--text);font-family:var(--hf-font)}
+ html[data-finance-ui] body{min-height:100dvh}
+ html[data-finance-ui] :is(button,input,select,textarea){font-family:inherit}
+ html[data-finance-ui] :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--accent-his);outline-offset:3px}
+ html[data-finance-ui] .ajd-opening{--ajd-open-bg:var(--bg);--ajd-open-ink:var(--text);--ajd-open-accent:var(--accent-his);--ajd-open-glow:var(--card-border)}
+ html[data-finance-ui] :is(.auth-card,.finance-guide-panel,.modal-content,.picker-card,.ajd-appearance-dialog,.expense-dialog,.settings-card,.finance-todo-card,.finance-profile-card,.finance-profile-switcher,.expense-panel,.expense-toolbar,.expense-stat,.income-card,.upcoming-card,.form-card,.category-card,.plan-card,.allocation-card,.esso-card,.summary-grid,.date-info-bar,.finance-calendar-toolbar,.finance-install-card,.finance-profile-item,.recognized,.option,.platform,.feature,.privacy,.wizard .footer,.auth-modes,.finance-calendar-summary){
+  color:var(--text);border:1px solid var(--hf-line);border-radius:var(--hf-radius);background:var(--hf-material);box-shadow:var(--hf-highlight);
+  -webkit-backdrop-filter:var(--hf-filter);backdrop-filter:var(--hf-filter);min-width:0;overflow-wrap:anywhere}
+ html[data-finance-ui] :is(.settings-card,.finance-todo-card,.finance-profile-card,.expense-panel,.income-card,.upcoming-card,.form-card,.auth-card,.option,.feature){padding:var(--hf-pad);margin-bottom:16px}
+ html[data-finance-ui] :is(.finance-profile-switcher,.finance-calendar-toolbar,.expense-toolbar,.finance-calendar-summary,.wizard .footer){padding:var(--hf-gap);gap:var(--hf-gap)}
+ html[data-finance-ui] :is(.finance-guide-top,.finance-entry-modal-footer,.expense-form-actions,.ajd-appearance-inner){background:var(--hf-material);border-color:var(--hf-line)}
+ html[data-finance-ui] :is(.settings-card,.finance-todo-card,.finance-profile-card,.expense-panel,.form-card,.income-card,.upcoming-card,.category-card) h3{font-size:1.06rem;line-height:1.35;letter-spacing:normal;text-transform:none}
+ html[data-finance-ui] :is(.auth-panel,.container,.modal-content,.finance-guide-panel,.picker-card) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea){
+  color:var(--text);background:var(--bg);border:1px solid var(--hf-line);border-radius:var(--hf-inner);min-height:var(--hf-hit);min-width:0;max-width:100%;font-size:1rem}
+ html[data-finance-ui] :is(input,textarea)::placeholder{color:var(--text-muted);opacity:1}
+ html[data-finance-ui] :is(.btn-secondary,.btn-add,.btn-ocr,.auth-modes button,.auth-link,.primary,.secondary,.btn,.picker-nav-btn,.header-link,.ajd-close,.expense-dialog-close,.finance-calendar-toolbar button,.btn-icon-hdr){
+  min-height:var(--hf-hit);border-radius:var(--hf-inner);font-weight:650;text-shadow:none;box-shadow:none}
+ html[data-finance-ui] :is(.btn-secondary,.secondary,.header-link,.btn-icon-hdr,.picker-nav-btn,.btn-ocr){
+  background:var(--card-bg);color:var(--text);border:1px solid var(--hf-line)}
+ html[data-finance-ui] :is(button.btn-add,.btn.primary,.actions .primary){background:var(--accent-his);color:var(--bg);border:0;box-shadow:none}
+ html[data-finance-ui] :is(.platform[aria-pressed=true],.expense-stat.active,.auth-modes button.active,.finance-profile-item.active,.picker-cell.selected){
+  background:var(--hf-select);color:var(--text);border:1px solid var(--accent-his);box-shadow:none}
+ html[data-finance-ui] .auth-modes button{flex:1;color:var(--text-muted)}
+ html[data-finance-ui] .auth-logo{color:var(--text);font-size:var(--hf-title);gap:var(--hf-gap);-webkit-text-fill-color:currentColor;background:none}
+ html[data-finance-ui] .auth-logo img{width:40px;height:40px;border-radius:var(--hf-inner)}
+ html[data-finance-ui] .container>header{gap:var(--hf-gap);margin-bottom:var(--hf-pad)}
+ html[data-finance-ui] .header-top-row{padding:4px;border-radius:var(--hf-radius);border:1px solid var(--hf-line);background:var(--hf-material);backdrop-filter:var(--hf-filter);-webkit-backdrop-filter:var(--hf-filter);box-shadow:var(--hf-highlight);width:fit-content;max-width:100%;align-self:flex-end}
+ html[data-finance-ui] .header-controls{gap:4px;flex-wrap:wrap}
+ html[data-finance-ui] .header-controls button{background:transparent;border-color:transparent;box-shadow:none;min-height:var(--hf-hit);min-width:var(--hf-hit)}
+ html[data-finance-ui] .auth-card .hf-access{display:block;margin:12px auto 0;color:var(--accent-his);border:0;background:none;min-height:var(--hf-hit);cursor:pointer}
+ html[data-finance-ui] #mainPageHeaderTitle{font-size:var(--hf-title)}
+ html[data-finance-ui] .finance-shared-heading-tag{font-size:var(--hf-small)}
+ html[data-finance-ui] :is(.finance-calendar-legend,.finance-calendar-summary,.expense-toolbar,.finance-profile-switcher){flex-wrap:wrap}
+ html[data-finance-ui] .expense-stat{border-radius:var(--hf-inner)}
+ html[data-finance-ui] .expense-stat strong{overflow-wrap:anywhere}
+ html[data-finance-ui] .finance-todo-card:has(>.finance-entry-toggle:only-child),html[data-finance-ui] .form-card:has(>.finance-entry-open:only-child){padding:0;border:0;background:none;box-shadow:none}
+ html[data-finance-ui] :is(.finance-todo-card,.finance-profile-card,.settings-card,.expense-panel,.form-card) :is(p,small){line-height:1.5}
+ html[data-finance-ui] .ajd-appearance-dialog{max-height:90dvh;overflow:auto}
+ html[data-finance-ui] .ajd-appearance-switch input:checked+.ajd-appearance-track{background:var(--hf-select);border-color:var(--accent-his)}
+ html[data-finance-ui] .ajd-appearance-switch input:checked+.ajd-appearance-track:after{background:var(--accent-his)}
+ html[data-finance-ui] .ajd-appearance-dialog input{accent-color:var(--accent-his)}
+ html[data-finance-ui] #ajdAppearanceTrigger{color:var(--accent-his)!important;background:var(--bg)!important;border:1px solid var(--hf-line)!important;min-height:var(--hf-hit)!important}
+ html[data-finance-ui] .ajd-appearance-access{justify-content:flex-start;padding:0;margin:8px auto}
+ html[data-finance-ui] :is(.brand,.brand em,.slide h2,.slide p,.step-count,.splash h1,.hero h1,.section-title){font-family:var(--hf-font);letter-spacing:normal;text-transform:none}
+ html[data-finance-ui] :is(.brand em,.step-count,.plain,.auth-link){color:var(--accent-his)}
+ html[data-finance-ui] .hero{display:block;padding:var(--hf-pad) 0}
+ html[data-finance-ui] .hero h1{font-size:var(--hf-title);line-height:1.18;margin:0 0 12px;color:var(--text)}
+ html[data-finance-ui] .hero .lead{max-width:58ch;font-size:1rem;line-height:1.5}
+ html[data-finance-ui] :is(.recognized,.option,.feature,.privacy,.platform){transform:none;transition:none}
+ html[data-finance-ui] :is(.emoji,.recognized .symbol,.feature>span:first-child){display:none}
+ html[data-finance-ui] .platform{padding:var(--hf-gap);min-height:var(--hf-hit)}
+ html[data-finance-ui] .platform small{color:var(--text-muted)}
+ html[data-finance-ui] #download{scroll-margin-top:16px}
+ html[data-finance-ui] .wizard .footer{margin-top:16px}
+ html[data-finance-ui] .circle-art{background:var(--hf-select);border:1px solid var(--hf-line);box-shadow:none}
+ html[data-finance-ui] .dots .active{background:var(--accent-his)}
+ html[data-finance-ui] :is(.top,.actions,.footer){flex-wrap:wrap;gap:var(--hf-gap)}
+ html[data-finance-ui] .wizard .primary{background:var(--accent-his);color:var(--bg)}
+ html[data-finance-ui] .wizard .secondary{color:var(--text)}
+ @media(min-width:820px){
+  html[data-finance-ui] .container>header:has(.header-top-row){display:grid;grid-template-columns:1fr auto;align-items:center}
+  html[data-finance-ui] .header-top-row{grid-column:2;grid-row:1}
+  html[data-finance-ui] .container>header>div:has(.finance-shared-heading){grid-column:1;grid-row:1}
+  html[data-finance-ui] .container>header>div:not(.header-top-row):not(:has(.finance-shared-heading)){grid-column:1/-1}
+ }
+ @media(max-width:520px){
+  html[data-finance-ui] .expense-stats{gap:5px}
+  html[data-finance-ui] .expense-stat{padding:10px 6px}
+  html[data-finance-ui] .expense-stat strong{font-size:1rem}
+  html[data-finance-ui] .platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-finance-ui] .platform{padding:10px 6px}
+  html[data-finance-ui] .wizard .footer{justify-content:center}
+  html[data-finance-ui] .container>header{gap:8px}
+  html[data-finance-ui] .header-controls{gap:2px}
+ }
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html[data-finance-ui].ajd-glass-on{
+   --hf-material:color-mix(in srgb,var(--card-bg) calc(62% + var(--ajd-glass-alpha) * 160%),transparent);
+   --hf-filter:blur(20px) saturate(145%);--hf-highlight:inset 0 1px color-mix(in srgb,var(--text) 12%,transparent);
+   --hf-line:color-mix(in srgb,var(--text) 21%,transparent)}
+  html[data-finance-ui].ajd-glass-on:not(.ajd-amoled) :is(body,#financeAuthGate){
+   background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--accent-his) 17%,var(--bg)),transparent 62%),radial-gradient(ellipse at 95% 65%,color-mix(in srgb,var(--accent-combined) 15%,var(--bg)),transparent 58%),var(--bg);background-attachment:fixed}
+ }
+ @media(prefers-contrast:more),(prefers-reduced-transparency:reduce),(forced-colors:active){
+  html[data-finance-ui].ajd-glass-on{--hf-material:var(--card-bg);--hf-filter:none;--hf-highlight:none}
+ }
+ @media(prefers-reduced-motion:reduce){html[data-finance-ui] *{animation-duration:.01ms!important;transition:none!important;scroll-behavior:auto!important}}
+}
+@media screen{
+ /* A filtered ancestor would constrain fixed sheets to the card bounds. */
+ html[data-finance-ui] body :is(.finance-profile-card,.finance-todo-card,.settings-card,.expense-panel,.form-card,.income-card,.category-card,.upcoming-card,.finance-guide-panel,.header-top-row):has(:is(.finance-guide-overlay,.modal,.picker-modal,.expense-dialog)){
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+ html[data-finance-ui] body .finance-guide-panel,html[data-finance-ui] body .modal-content,html[data-finance-ui] body .picker-card{background-color:color-mix(in srgb,var(--card-bg) 78%,var(--hf-material))}
+ html[data-finance-ui] .hf-welcome-access{display:flex;justify-content:center;margin-top:12px}
+ html[data-finance-ui] .hf-welcome-access button{font-size:var(--hf-small)}
+ html[data-finance-ui] .settings-card .settings-card-heading h3{margin-bottom:6px}
+ html[data-finance-ui] .container .finance-entry-modal-footer button{min-height:var(--hf-hit)}
+}
+@media screen{
+ html[data-finance-ui] .container>.actions button{box-shadow:none;background:var(--hf-material);color:var(--text);border:1px solid var(--hf-line);border-radius:var(--hf-inner);min-height:var(--hf-hit);padding:10px 12px;font-size:var(--hf-small)}
+ html[data-finance-ui] .container>.actions .btn-rollover{color:var(--debts)}
+ html[data-finance-ui] .finance-todo-card:has(>.finance-entry-toggle){padding:0;border:0;background:none;box-shadow:none}
+ html[data-finance-ui] .expense-stat span{font-size:var(--hf-small)}
+ html[data-finance-ui] .finance-guide-panel .expense-dialog-close{min-width:var(--hf-hit)}
+ html[data-finance-ui] .feature>span:first-child{display:none}
+ html[data-finance-ui] .ajd-appearance-dialog .ajd-appearance-inner{background:var(--card-bg)}
+ html[data-finance-ui] .ajd-appearance-dialog .ajd-appearance-row{border-color:var(--hf-line)}
+ html[data-finance-ui] .section-title{font-size:1.3rem}
+ html[data-finance-ui] .ajd-appearance-dialog .ajd-appearance-head h2{font-size:var(--hf-title)}
+ @media(max-width:480px){
+  html[data-finance-ui] .expense-stats{grid-template-columns:1fr;gap:6px}
+  html[data-finance-ui] .expense-stat{display:flex;flex-flow:row wrap;min-height:var(--hf-hit);align-items:center;justify-content:space-between;gap:6px;padding:12px}
+  html[data-finance-ui] .expense-stat small{display:none}
+  html[data-finance-ui] .expense-stat strong{margin:0}
+  html[data-finance-ui] .container>.actions button{flex:1 1 43%}
+ }
+}
+</style>
 </head>
 <body>
 <div class="ajd-opening" aria-hidden="true"><div class="ajd-opening-inner">
@@ -353,31 +494,28 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
   <div class="ajd-opening-dots"><i></i><i></i><i></i></div>
 </div></div>
 <div class="container">
-<header><a class="brand" href="/" aria-label="Household Finance Dashboard home"><img src="/icon-192.png" alt=""><span>Household <em>Finance</em></span></a><a class="header-link" href="/">Open dashboard ↗</a></header>
+<header><a class="brand" href="/" aria-label="Household Finance Dashboard home"><img src="/icon-192.png" alt=""><span>Household <em>Finance</em></span></a><a class="header-link" href="/">Open dashboard</a></header>
 <main>
-<section class="hero"><div><span class="eyebrow">AJD Apps • Download Center</span><h1>Our household.<br><span class="gradient">One clear picture.</span></h1>
-<p class="lead">Take your shared household budget anywhere. Keep track of bills, everyday spending, savings, subscriptions, and finances together — on your computer or phone.</p>
+<section class="hero"><div><h1>Install Household Finance</h1>
+<p class="lead">Choose a device to download the app or add the dashboard to your Home Screen.</p>
 <div class="recognized" aria-live="polite"><span class="symbol" id="device-icon">💻</span><div><small>Recommended for your device</small><b id="device-name">Detecting device…</b></div></div>
-<div class="buttons"><a id="hero-download" class="btn primary" href="#download">Choose your version ↓</a><a class="btn secondary" href="/">Use web dashboard ↗</a></div>
-<p class="small">Secure household login • Same shared records across devices • All platforms available below</p>
+<div class="buttons"><a id="hero-download" class="btn primary" href="#download">Choose your version ↓</a></div>
+<p class="small">Sign in with your existing account to use the same household records.</p>
 </div>
-<div class="mock" aria-label="Illustration of the finance dashboard"><div class="windowdots"><i></i><i></i><i></i></div>
-<div class="mocktop"><img src="/icon-192.png" alt=""><div><b>Household Finance</b><small>One household, one connected budget</small></div></div>
-<div class="mocktiles"><div class="tile his"><span>His Spending</span><strong>His</strong></div><div class="tile hers"><span>Her Spending</span><strong>Hers</strong></div><div class="tile combined"><span>Shared Purchases</span><strong>Combined</strong></div><div class="tile savings"><span>Financial Goals</span><strong>Savings</strong></div></div>
-<div class="mockline">🔒 Sign in to access private household finances</div></div></section>
-<section id="download" aria-labelledby="download-title"><h2 class="section-title" id="download-title">Get the app for your device</h2><p class="sub">Your device is detected automatically. You can choose another platform anytime.</p>
+</section>
+<section id="download" aria-labelledby="download-title"><h2 class="section-title" id="download-title">Choose a device</h2><p class="sub">You can choose another platform anytime.</p>
 <div class="platforms" role="group" aria-label="Select device operating system">
 <button class="platform" data-os="windows" type="button" aria-pressed="false"><span class="emoji">🪟</span><strong>Windows</strong><small>Desktop setup (.exe)</small></button>
 <button class="platform" data-os="mac" type="button" aria-pressed="false"><span class="emoji">🍎</span><strong>macOS</strong><small>Mac disk image (.dmg)</small></button>
 <button class="platform" data-os="android" type="button" aria-pressed="false"><span class="emoji">🤖</span><strong>Android</strong><small>APK preview</small></button>
 <button class="platform" data-os="ios" type="button" aria-pressed="false"><span class="emoji">📱</span><strong>iPhone & iPad</strong><small>Home Screen app</small></button>
 </div>
-<div class="option" aria-live="polite"><h3 id="option-title">Select your platform</h3><p id="option-subtitle">Pick a device to see available options.</p><div class="buttons"><a class="btn primary" id="option-primary" href="/">Open web dashboard ↗</a><a class="btn secondary" id="option-releases" href="https://github.com/Jhamal96/Finances/releases" rel="noopener noreferrer">All GitHub Releases ↗</a></div><div class="note" id="option-note"></div></div>
+<div class="option" aria-live="polite"><h3 id="option-title">Select your platform</h3><p id="option-subtitle">Pick a device to see available options.</p><div class="buttons"><a class="btn primary" id="option-primary" href="/">Open web dashboard</a><a class="btn secondary" id="option-releases" href="https://github.com/Jhamal96/Finances/releases" rel="noopener noreferrer">All GitHub Releases</a></div><div class="note" id="option-note"></div></div>
 <div class="privacy"><span aria-hidden="true">🛡️</span><div><b>Your financial data remains private.</b><p>Apps use the same Household Finance website and shared Supabase data under your authenticated household account. Installing an app never bypasses login, and it does not create a public copy of your financial information.</p></div></div>
 </section>
 <h2 class="features-title">Everyday money, organized together</h2>
 <section class="features" aria-label="Finance dashboard features"><div class="feature"><span>💸</span><h3>His, Her & Combined Spending</h3><p>See individual expenses and the money you spend together in one place.</p></div><div class="feature"><span>📅</span><h3>Bills, ESSO & Payment Plans</h3><p>Keep due dates, subscriptions and payment schedules within reach.</p></div><div class="feature"><span>☁️</span><h3>Shared Household Sync</h3><p>Sign in with a registered finance account to access the same household dataset.</p></div></section>
-<section style="margin:32px auto;padding:20px 22px;border:1px solid rgba(150,168,198,.3);border-radius:18px;background:rgba(21,37,60,.6);max-width:1080px"><h2 style="margin:0 0 6px;font-size:21px">See the welcome experience</h2><p style="color:#adbed5;margin:0 0 12px">Preview the new Household Finance intro before installing. Each app has its own design.</p><a href="/welcome" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid #87c2d7;border-radius:10px;text-decoration:none;font-weight:800">Preview welcome screens ↗</a></section>
+<section class="feature"><h2 style="margin:0 0 6px;font-size:21px">See the welcome experience</h2><p style="color:#adbed5;margin:0 0 12px">Preview the new Household Finance intro before installing. Each app has its own design.</p><a href="/welcome" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid #87c2d7;border-radius:10px;text-decoration:none;font-weight:800">Preview welcome screens</a></section>
 </main><footer><span>© Household Finance Dashboard · AJD Apps</span><span><a href="/">Back to Finance</a> · <a href="https://www.ajdapp.org/">AJD App Hub</a></span></footer></div>
 <script>(function(){"use strict";
 const site="https://finance.ajdapp.org/";
@@ -401,31 +539,31 @@ function render(){
  releases.href=github;releases.classList.remove("hidden");
  if(selected==="ios"){
  title.textContent="Add Household Finance to your iPhone or iPad";subtitle.textContent="Install a Home Screen shortcut using Safari. An Android APK does not run on iOS.";
- button.href=site;button.textContent="📱 Open in Safari ↗";releases.classList.add("hidden");
+ button.href=site;button.textContent="Open in Safari";releases.classList.add("hidden");
  note.textContent="Open the finance dashboard in Safari. Tap Share → Add to Home Screen → Add. The website and Home Screen app may ask you to sign in independently.";
  }else if(selected==="web"){
  title.textContent="Open the finance dashboard in your browser";subtitle.textContent="Your operating system was not recognized. Use the secure website or choose a device above.";
- button.href=site;button.textContent="🌐 Open finance dashboard ↗";releases.classList.add("hidden");
+ button.href=site;button.textContent="Open finance dashboard";releases.classList.add("hidden");
  note.textContent="You can also install the website through your browser’s app installation menu, when supported.";
  }else{
  button.href=urls[selected];
  if(selected==="windows"){
  title.textContent="Household Finance for Windows";subtitle.textContent="Install a dedicated desktop window for the shared finance dashboard.";
- button.textContent="🪟 Download Windows (.exe) ↓";
+ button.textContent="Download Windows (.exe) ↓";
  note.textContent="Windows x64 test installer. May show an unsigned-app warning. GitHub access is required because the repository is private. The app needs internet access.";
  }else if(selected==="mac"){
  title.textContent="Household Finance for Mac";subtitle.textContent="Install on Intel or Apple Silicon Macs for a dedicated finance app.";
- button.textContent="🍎 Download macOS (.dmg) ↓";
+ button.textContent="Download macOS (.dmg) ↓";
  note.textContent="Unsigned/unnotarized universal test installer. Apple may require a trusted-installation approval. GitHub login may be required. The app needs internet access.";
  }else{
  title.textContent="Household Finance for Android";subtitle.textContent="Install the Android finance app preview, connected to the same secure finance dashboard.";
- button.textContent="🤖 Download Android APK ↓";
+ button.textContent="Download Android APK ↓";
  note.textContent="Debug-signed preview APK. Only install from a source you trust; upgrades may require uninstalling an old preview. GitHub sign-in may be required. Your Supabase financial records remain online.";
  }
  }
- hero.href=button.href;hero.textContent=button.textContent;
+ hero.href=selected==="web"?"#download":button.href;hero.textContent=selected==="web"?"Choose a device":button.textContent;
 }
-document.querySelectorAll("[data-os]").forEach(el=>el.addEventListener("click",()=>{selected=el.dataset.os;render();document.getElementById("download").scrollIntoView({behavior:"smooth",block:"start"});}));
+document.querySelectorAll("[data-os]").forEach(el=>el.addEventListener("click",()=>{selected=el.dataset.os;render();document.getElementById("download").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});}));
 render();
 })();</script></body></html>
 
