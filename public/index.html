@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html data-finance-ui="2" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -1474,6 +1474,8 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 })();
 </script>
 
+
+
 <script data-ajd-appearance-v2>
 /* AJD appearance controls: device-local only; never touches app records. */
 (() => {
@@ -1672,8 +1674,8 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     dialog=document.createElement('dialog'); dialog.className='ajd-appearance-dialog'; dialog.id='ajdAppearanceDialog';
     dialog.setAttribute('aria-labelledby','ajdAppearanceTitle');
     dialog.innerHTML=`<div class="ajd-appearance-inner">
-      <div class="ajd-appearance-head"><div><h2 id="ajdAppearanceTitle">Liquid Glass</h2><p>Adjust navigation and menu transparency.</p></div><button class="ajd-close" type="button" aria-label="Close appearance settings">×</button></div>
-      <div class="ajd-appearance-row"><span><strong>Liquid Glass</strong><small>Translucent navigation and controls</small></span><label class="ajd-appearance-switch"><input id="ajdGlassEnabled" type="checkbox" role="switch" aria-label="Enable Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
+      <div class="ajd-appearance-head"><div><h2 id="ajdAppearanceTitle">Liquid Glass</h2><p>Adjust transparency across Household Finance.</p></div><button class="ajd-close" type="button" aria-label="Close appearance settings">×</button></div>
+      <div class="ajd-appearance-row"><span><strong>Liquid Glass</strong><small>Translucent panels, menus and controls</small></span><label class="ajd-appearance-switch"><input id="ajdGlassEnabled" type="checkbox" role="switch" aria-label="Enable Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
       <div class="ajd-appearance-row"><span><strong>Remember Liquid Glass</strong><small>Keep this setting when you reopen the app.</small></span><label class="ajd-appearance-switch"><input id="fnRemember" type="checkbox" role="switch" aria-label="Remember Liquid Glass"><span class="ajd-appearance-track" aria-hidden="true"></span></label></div>
       <div class="ajd-glass-demo" id="ajdGlassDemo" aria-label="Live Liquid Glass preview"><div class="ajd-glass-demo-scroll" tabindex="0" aria-label="Scroll preview content"><div class="ajd-glass-demo-art">Your apps, your style.</div><div class="ajd-glass-demo-copy">Scroll this preview to see the controls float over the content.</div></div><div class="ajd-glass-demo-bar" aria-hidden="true">☰ &nbsp; ⌕ &nbsp; Search</div></div>
       <div><div class="ajd-appearance-range-head"><label for="ajdGlassTint">Glass tint</label><output id="ajdGlassLevel" for="ajdGlassTint">8% tint</output></div><input type="range" id="ajdGlassTint" min="0" max="100" step="1" value="8" aria-describedby="ajdGlassDescription"><div class="ajd-appearance-range-ends"><span>Clear</span><span>Tinted</span></div><p class="ajd-appearance-help" id="ajdGlassDescription">Clear is more transparent; tinted adds opacity and contrast.</p></div>
@@ -1722,6 +1724,10 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
     } else if (app === 'repair') {
       const section=document.getElementById('themeMode')?.closest('section');if(section){section.appendChild(button);mounted=true;}
     }
+    const welcome=document.querySelector('.hf-welcome-access');
+    if(welcome){welcome.appendChild(button);mounted=true}
+    const access=document.getElementById('hfLoginAppearance');
+    if(access)access.addEventListener('click',openAppearance);
     if(!mounted){const row=document.createElement('div');row.className='ajd-appearance-access no-print';row.appendChild(button);const header=document.querySelector('body > header,.container > header,.wrap > header,main > header,header');if(header)header.insertAdjacentElement('afterend',row);else document.body.prepend(row);}
     apply();
   }
@@ -1749,7 +1755,139 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
   new MutationObserver(()=>{const light=currentIsLight();if(root.classList.contains('ajd-glass-light')!==light)root.classList.toggle('ajd-glass-light',light)}).observe(root,{attributes:true,attributeFilter:['class','data-theme','data-appearance']});
 })();
 </script>
-
+<style id="household-design">
+/* Household Finance — shared page, form, and sheet styles */
+html[data-finance-ui]{
+ color-scheme:dark;--bg:#090d16;--card-bg:#131c2e;--card-border:#22324d;--text:#f8fafc;--text-muted:#adbed4;
+ --accent-his:#38bdf8;--accent-hers:#ec4899;--accent-combined:#a855f7;
+ --base:var(--bg);--panel:var(--card-bg);--ink:var(--text);--muted:var(--text-muted);--accent:var(--accent-his);--accent2:var(--accent-his);
+ --hf-radius:18px;--hf-inner:12px;--hf-pad:clamp(16px,2vw,24px);--hf-gap:12px;--hf-hit:44px;
+ --hf-line:color-mix(in srgb,var(--text) 15%,var(--bg));--hf-select:color-mix(in srgb,var(--accent-his) 15%,var(--bg));
+ --hf-material:var(--card-bg);--hf-filter:none;--hf-highlight:none;
+ --hf-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+ --hf-small:.875rem;--hf-title:clamp(1.375rem,3vw,1.875rem);
+}
+html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
+@media screen{
+ html[data-finance-ui] body,html[data-finance-ui] #financeAuthGate{
+  background:var(--bg);color:var(--text);font-family:var(--hf-font)}
+ html[data-finance-ui] body{min-height:100dvh}
+ html[data-finance-ui] :is(button,input,select,textarea){font-family:inherit}
+ html[data-finance-ui] :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--accent-his);outline-offset:3px}
+ html[data-finance-ui] .ajd-opening{--ajd-open-bg:var(--bg);--ajd-open-ink:var(--text);--ajd-open-accent:var(--accent-his);--ajd-open-glow:var(--card-border)}
+ html[data-finance-ui] :is(.auth-card,.finance-guide-panel,.modal-content,.picker-card,.ajd-appearance-dialog,.expense-dialog,.settings-card,.finance-todo-card,.finance-profile-card,.finance-profile-switcher,.expense-panel,.expense-toolbar,.expense-stat,.income-card,.upcoming-card,.form-card,.category-card,.plan-card,.allocation-card,.esso-card,.summary-grid,.date-info-bar,.finance-calendar-toolbar,.finance-install-card,.finance-profile-item,.recognized,.option,.platform,.feature,.privacy,.wizard .footer,.auth-modes,.finance-calendar-summary){
+  color:var(--text);border:1px solid var(--hf-line);border-radius:var(--hf-radius);background:var(--hf-material);box-shadow:var(--hf-highlight);
+  -webkit-backdrop-filter:var(--hf-filter);backdrop-filter:var(--hf-filter);min-width:0;overflow-wrap:anywhere}
+ html[data-finance-ui] :is(.settings-card,.finance-todo-card,.finance-profile-card,.expense-panel,.income-card,.upcoming-card,.form-card,.auth-card,.option,.feature){padding:var(--hf-pad);margin-bottom:16px}
+ html[data-finance-ui] :is(.finance-profile-switcher,.finance-calendar-toolbar,.expense-toolbar,.finance-calendar-summary,.wizard .footer){padding:var(--hf-gap);gap:var(--hf-gap)}
+ html[data-finance-ui] :is(.finance-guide-top,.finance-entry-modal-footer,.expense-form-actions,.ajd-appearance-inner){background:var(--hf-material);border-color:var(--hf-line)}
+ html[data-finance-ui] :is(.settings-card,.finance-todo-card,.finance-profile-card,.expense-panel,.form-card,.income-card,.upcoming-card,.category-card) h3{font-size:1.06rem;line-height:1.35;letter-spacing:normal;text-transform:none}
+ html[data-finance-ui] :is(.auth-panel,.container,.modal-content,.finance-guide-panel,.picker-card) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea){
+  color:var(--text);background:var(--bg);border:1px solid var(--hf-line);border-radius:var(--hf-inner);min-height:var(--hf-hit);min-width:0;max-width:100%;font-size:1rem}
+ html[data-finance-ui] :is(input,textarea)::placeholder{color:var(--text-muted);opacity:1}
+ html[data-finance-ui] :is(.btn-secondary,.btn-add,.btn-ocr,.auth-modes button,.auth-link,.primary,.secondary,.btn,.picker-nav-btn,.header-link,.ajd-close,.expense-dialog-close,.finance-calendar-toolbar button,.btn-icon-hdr){
+  min-height:var(--hf-hit);border-radius:var(--hf-inner);font-weight:650;text-shadow:none;box-shadow:none}
+ html[data-finance-ui] :is(.btn-secondary,.secondary,.header-link,.btn-icon-hdr,.picker-nav-btn,.btn-ocr){
+  background:var(--card-bg);color:var(--text);border:1px solid var(--hf-line)}
+ html[data-finance-ui] :is(button.btn-add,.btn.primary,.actions .primary){background:var(--accent-his);color:var(--bg);border:0;box-shadow:none}
+ html[data-finance-ui] :is(.platform[aria-pressed=true],.expense-stat.active,.auth-modes button.active,.finance-profile-item.active,.picker-cell.selected){
+  background:var(--hf-select);color:var(--text);border:1px solid var(--accent-his);box-shadow:none}
+ html[data-finance-ui] .auth-modes button{flex:1;color:var(--text-muted)}
+ html[data-finance-ui] .auth-logo{color:var(--text);font-size:var(--hf-title);gap:var(--hf-gap);-webkit-text-fill-color:currentColor;background:none}
+ html[data-finance-ui] .auth-logo img{width:40px;height:40px;border-radius:var(--hf-inner)}
+ html[data-finance-ui] .container>header{gap:var(--hf-gap);margin-bottom:var(--hf-pad)}
+ html[data-finance-ui] .header-top-row{padding:4px;border-radius:var(--hf-radius);border:1px solid var(--hf-line);background:var(--hf-material);backdrop-filter:var(--hf-filter);-webkit-backdrop-filter:var(--hf-filter);box-shadow:var(--hf-highlight);width:fit-content;max-width:100%;align-self:flex-end}
+ html[data-finance-ui] .header-controls{gap:4px;flex-wrap:wrap}
+ html[data-finance-ui] .header-controls button{background:transparent;border-color:transparent;box-shadow:none;min-height:var(--hf-hit);min-width:var(--hf-hit)}
+ html[data-finance-ui] .auth-card .hf-access{display:block;margin:12px auto 0;color:var(--accent-his);border:0;background:none;min-height:var(--hf-hit);cursor:pointer}
+ html[data-finance-ui] #mainPageHeaderTitle{font-size:var(--hf-title)}
+ html[data-finance-ui] .finance-shared-heading-tag{font-size:var(--hf-small)}
+ html[data-finance-ui] :is(.finance-calendar-legend,.finance-calendar-summary,.expense-toolbar,.finance-profile-switcher){flex-wrap:wrap}
+ html[data-finance-ui] .expense-stat{border-radius:var(--hf-inner)}
+ html[data-finance-ui] .expense-stat strong{overflow-wrap:anywhere}
+ html[data-finance-ui] .finance-todo-card:has(>.finance-entry-toggle:only-child),html[data-finance-ui] .form-card:has(>.finance-entry-open:only-child){padding:0;border:0;background:none;box-shadow:none}
+ html[data-finance-ui] :is(.finance-todo-card,.finance-profile-card,.settings-card,.expense-panel,.form-card) :is(p,small){line-height:1.5}
+ html[data-finance-ui] .ajd-appearance-dialog{max-height:90dvh;overflow:auto}
+ html[data-finance-ui] .ajd-appearance-switch input:checked+.ajd-appearance-track{background:var(--hf-select);border-color:var(--accent-his)}
+ html[data-finance-ui] .ajd-appearance-switch input:checked+.ajd-appearance-track:after{background:var(--accent-his)}
+ html[data-finance-ui] .ajd-appearance-dialog input{accent-color:var(--accent-his)}
+ html[data-finance-ui] #ajdAppearanceTrigger{color:var(--accent-his)!important;background:var(--bg)!important;border:1px solid var(--hf-line)!important;min-height:var(--hf-hit)!important}
+ html[data-finance-ui] .ajd-appearance-access{justify-content:flex-start;padding:0;margin:8px auto}
+ html[data-finance-ui] :is(.brand,.brand em,.slide h2,.slide p,.step-count,.splash h1,.hero h1,.section-title){font-family:var(--hf-font);letter-spacing:normal;text-transform:none}
+ html[data-finance-ui] :is(.brand em,.step-count,.plain,.auth-link){color:var(--accent-his)}
+ html[data-finance-ui] .hero{display:block;padding:var(--hf-pad) 0}
+ html[data-finance-ui] .hero h1{font-size:var(--hf-title);line-height:1.18;margin:0 0 12px;color:var(--text)}
+ html[data-finance-ui] .hero .lead{max-width:58ch;font-size:1rem;line-height:1.5}
+ html[data-finance-ui] :is(.recognized,.option,.feature,.privacy,.platform){transform:none;transition:none}
+ html[data-finance-ui] :is(.emoji,.recognized .symbol,.feature>span:first-child){display:none}
+ html[data-finance-ui] .platform{padding:var(--hf-gap);min-height:var(--hf-hit)}
+ html[data-finance-ui] .platform small{color:var(--text-muted)}
+ html[data-finance-ui] #download{scroll-margin-top:16px}
+ html[data-finance-ui] .wizard .footer{margin-top:16px}
+ html[data-finance-ui] .circle-art{background:var(--hf-select);border:1px solid var(--hf-line);box-shadow:none}
+ html[data-finance-ui] .dots .active{background:var(--accent-his)}
+ html[data-finance-ui] :is(.top,.actions,.footer){flex-wrap:wrap;gap:var(--hf-gap)}
+ html[data-finance-ui] .wizard .primary{background:var(--accent-his);color:var(--bg)}
+ html[data-finance-ui] .wizard .secondary{color:var(--text)}
+ @media(min-width:820px){
+  html[data-finance-ui] .container>header:has(.header-top-row){display:grid;grid-template-columns:1fr auto;align-items:center}
+  html[data-finance-ui] .header-top-row{grid-column:2;grid-row:1}
+  html[data-finance-ui] .container>header>div:has(.finance-shared-heading){grid-column:1;grid-row:1}
+  html[data-finance-ui] .container>header>div:not(.header-top-row):not(:has(.finance-shared-heading)){grid-column:1/-1}
+ }
+ @media(max-width:520px){
+  html[data-finance-ui] .expense-stats{gap:5px}
+  html[data-finance-ui] .expense-stat{padding:10px 6px}
+  html[data-finance-ui] .expense-stat strong{font-size:1rem}
+  html[data-finance-ui] .platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-finance-ui] .platform{padding:10px 6px}
+  html[data-finance-ui] .wizard .footer{justify-content:center}
+  html[data-finance-ui] .container>header{gap:8px}
+  html[data-finance-ui] .header-controls{gap:2px}
+ }
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html[data-finance-ui].ajd-glass-on{
+   --hf-material:color-mix(in srgb,var(--card-bg) calc(62% + var(--ajd-glass-alpha) * 160%),transparent);
+   --hf-filter:blur(20px) saturate(145%);--hf-highlight:inset 0 1px color-mix(in srgb,var(--text) 12%,transparent);
+   --hf-line:color-mix(in srgb,var(--text) 21%,transparent)}
+  html[data-finance-ui].ajd-glass-on:not(.ajd-amoled) :is(body,#financeAuthGate){
+   background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--accent-his) 17%,var(--bg)),transparent 62%),radial-gradient(ellipse at 95% 65%,color-mix(in srgb,var(--accent-combined) 15%,var(--bg)),transparent 58%),var(--bg);background-attachment:fixed}
+ }
+ @media(prefers-contrast:more),(prefers-reduced-transparency:reduce),(forced-colors:active){
+  html[data-finance-ui].ajd-glass-on{--hf-material:var(--card-bg);--hf-filter:none;--hf-highlight:none}
+ }
+ @media(prefers-reduced-motion:reduce){html[data-finance-ui] *{animation-duration:.01ms!important;transition:none!important;scroll-behavior:auto!important}}
+}
+@media screen{
+ /* A filtered ancestor would constrain fixed sheets to the card bounds. */
+ html[data-finance-ui] body :is(.finance-profile-card,.finance-todo-card,.settings-card,.expense-panel,.form-card,.income-card,.category-card,.upcoming-card,.finance-guide-panel,.header-top-row):has(:is(.finance-guide-overlay,.modal,.picker-modal,.expense-dialog)){
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+ html[data-finance-ui] body .finance-guide-panel,html[data-finance-ui] body .modal-content,html[data-finance-ui] body .picker-card{background-color:color-mix(in srgb,var(--card-bg) 78%,var(--hf-material))}
+ html[data-finance-ui] .hf-welcome-access{display:flex;justify-content:center;margin-top:12px}
+ html[data-finance-ui] .hf-welcome-access button{font-size:var(--hf-small)}
+ html[data-finance-ui] .settings-card .settings-card-heading h3{margin-bottom:6px}
+ html[data-finance-ui] .container .finance-entry-modal-footer button{min-height:var(--hf-hit)}
+}
+@media screen{
+ html[data-finance-ui] .container>.actions button{box-shadow:none;background:var(--hf-material);color:var(--text);border:1px solid var(--hf-line);border-radius:var(--hf-inner);min-height:var(--hf-hit);padding:10px 12px;font-size:var(--hf-small)}
+ html[data-finance-ui] .container>.actions .btn-rollover{color:var(--debts)}
+ html[data-finance-ui] .finance-todo-card:has(>.finance-entry-toggle){padding:0;border:0;background:none;box-shadow:none}
+ html[data-finance-ui] .expense-stat span{font-size:var(--hf-small)}
+ html[data-finance-ui] .finance-guide-panel .expense-dialog-close{min-width:var(--hf-hit)}
+ html[data-finance-ui] .feature>span:first-child{display:none}
+ html[data-finance-ui] .ajd-appearance-dialog .ajd-appearance-inner{background:var(--card-bg)}
+ html[data-finance-ui] .ajd-appearance-dialog .ajd-appearance-row{border-color:var(--hf-line)}
+ html[data-finance-ui] .section-title{font-size:1.3rem}
+ html[data-finance-ui] .ajd-appearance-dialog .ajd-appearance-head h2{font-size:var(--hf-title)}
+ @media(max-width:480px){
+  html[data-finance-ui] .expense-stats{grid-template-columns:1fr;gap:6px}
+  html[data-finance-ui] .expense-stat{display:flex;flex-flow:row wrap;min-height:var(--hf-hit);align-items:center;justify-content:space-between;gap:6px;padding:12px}
+  html[data-finance-ui] .expense-stat small{display:none}
+  html[data-finance-ui] .expense-stat strong{margin:0}
+  html[data-finance-ui] .container>.actions button{flex:1 1 43%}
+ }
+}
+</style>
 </head>
 <body>
 <div class="ajd-opening" aria-hidden="true"><div class="ajd-opening-inner">
@@ -1762,8 +1900,8 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
 <div id="financeAuthGate" aria-labelledby="financeAuthTitle">
   <div class="auth-card">
-    <div class="auth-logo"><span aria-hidden="true">🔐</span><span id="financeAuthTitle">Household Finance</span></div>
-    <p class="auth-subtitle">All registered Finance emails share this household's finances. Sign in with any registered Finance email to open the same household on any device.</p>
+    <div class="auth-logo"><img src="/icon-192.png" alt=""><span id="financeAuthTitle">Household Finance</span></div>
+    <p class="auth-subtitle">Sign in to your shared household. Tasks and amounts you owe stay private to your account.</p>
     <p id="financeAuthMessage" role="status" aria-live="polite"></p>
     <div id="authModeTabs" class="auth-modes" aria-label="Account options">
       <button type="button" id="authTabLogin" class="active" onclick="showAuthPanel('login')">Log In</button>
@@ -1801,6 +1939,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
       <div><label for="authNewPasswordConfirm">Confirm new password</label><input id="authNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required></div>
       <button type="submit" class="btn-add">Save New Password</button>
     </form>
+    <button type="button" class="hf-access" id="hfLoginAppearance" aria-haspopup="dialog">Edit appearance</button>
     <div class="finance-install-auth" id="financeAuthInstallSection">
       <button type="button" class="btn-secondary" id="financeAuthInstallBtn" onclick="installFinanceApp()">⬇ Install Finance App</button>
       <p class="finance-install-status" id="financeAuthInstallStatus" role="status" aria-live="polite">Install this secure website as an app on your device.</p>
@@ -2223,7 +2362,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
           </div>
         </form>
       <div class="expense-panel expense-source-manager" id="expensePaymentSourceManager" hidden>
-        <h3>💳 Manage Payment Methods</h3>
+        <h3>Manage Payment Methods</h3>
         <p class="expense-intro">Add or rename the cash, cards and apps you use. Removing a method hides it from future expenses, but keeps the label on previous purchases.</p>
         <form class="expense-source-form" id="expensePaymentSourceForm" onsubmit="financeSavePaymentSource(event)">
           <input type="hidden" id="expensePaymentSourceEditId">
@@ -2383,7 +2522,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
         <div class="settings-card" id="financeRecentUpdatesSettings">
           <div class="settings-card-heading">
-            <h3>📣 Recent Updates &amp; Complete History</h3>
+            <h3>Recent Updates &amp; Complete History</h3>
             <p>The opening popup shows just the latest release, once per login on this device. The complete change history is available below, newest first.</p>
           </div>
           <div class="settings-button-row">
@@ -2425,7 +2564,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
         <div class="settings-card" id="financeFeatureGuideSettings">
           <div class="settings-card-heading">
-            <h3>✨ Feature Guide &amp; What's New</h3>
+            <h3>Feature Guide &amp; What's New</h3>
             <p>Review what Profiles, Money Allocation, Payment Plans, Pay in 4, Purchase Plan, cloud sync, and other features are used for.</p>
           </div>
           <div class="settings-button-row">
@@ -2519,7 +2658,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
         <div class="settings-card">
             <div class="settings-card-heading">
-                <h3>🔔 Notifications &amp; Test Alerts</h3>
+                <h3>Notifications &amp; Test Alerts</h3>
                 <p>Allow alerts, verify service-worker setup, and test an alert on this device.</p>
             </div>
     <div class="notification-banner" id="notifyBanner">
@@ -2669,7 +2808,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
             </div>
 
             <div class="upcoming-card">
-                <h3>⏳ Next Upcoming Dues (His)</h3>
+                <h3>Next Upcoming Dues (His)</h3>
                 <div id="hisUpcomingList">No items scheduled.</div>
             </div>
 
@@ -2713,7 +2852,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
             </div>
 
             <div class="search-bar-container">
-                <input type="text" id="hisSearchInput" class="search-input" placeholder="🔍 Search his entries..." oninput="render()">
+                <input type="text" id="hisSearchInput" class="search-input" placeholder="Search his entries..." oninput="render()">
             </div>
 
             <div class="categories-grid" id="hisCategoriesGrid"></div>
@@ -2775,7 +2914,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
             </div>
 
             <div class="upcoming-card">
-                <h3>⏳ Next Upcoming Dues (Her)</h3>
+                <h3>Next Upcoming Dues (Her)</h3>
                 <div id="herUpcomingList">No items scheduled.</div>
             </div>
 
@@ -2818,7 +2957,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
             </div>
 
             <div class="search-bar-container">
-                <input type="text" id="herSearchInput" class="search-input" placeholder="🔍 Search her entries..." oninput="render()">
+                <input type="text" id="herSearchInput" class="search-input" placeholder="Search her entries..." oninput="render()">
             </div>
 
             <div class="categories-grid" id="herCategoriesGrid"></div>
@@ -2841,12 +2980,12 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
             </div>
 
             <div class="upcoming-card">
-                <h3>⏳ Household Upcoming Dues</h3>
+                <h3>Household Upcoming Dues</h3>
                 <div id="combinedUpcomingList">No items scheduled.</div>
             </div>
 
             <div class="search-bar-container">
-                <input type="text" id="combinedSearchInput" class="search-input" placeholder="🔍 Search household entries..." oninput="render()">
+                <input type="text" id="combinedSearchInput" class="search-input" placeholder="Search household entries..." oninput="render()">
             </div>
 
             <div class="categories-grid" id="combinedCategoriesGrid"></div>
@@ -2942,7 +3081,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
         <div class="form-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                <h3 style="color: var(--text);">Scan or Enter Payment Slot</h3>
+                <h3 style="color: var(--text);">Scheduled payments</h3>
                 
                 <div class="ocr-upload-group" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <button type="button" class="btn-ocr" onclick="document.getElementById('essoScanFileInput').click()">
@@ -2975,7 +3114,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
 
         <div class="search-bar-container">
-            <input type="text" id="essoSearchInput" class="search-input" placeholder="🔍 Search ESSO slots..." oninput="render()">
+            <input type="text" id="essoSearchInput" class="search-input" placeholder="Search ESSO slots..." oninput="render()">
         </div>
 
         <div class="esso-card">
@@ -3016,7 +3155,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
 
         <div class="form-card">
-            <h3 style="color: var(--text); margin-bottom: 12px;">Create Payment Plan</h3>
+            <h3 style="color: var(--text); margin-bottom: 12px;">Payment schedule</h3>
             <button class="btn-add finance-entry-open" id="financeEntryOpen_paymentPlan" type="button" aria-haspopup="dialog" aria-controls="financeEntryDialog_paymentPlan" aria-expanded="false" onclick="financeOpenEntryDialog('paymentPlan')">＋ Add Payment Plan</button>
       <div class="finance-guide-overlay finance-entry-modal" id="financeEntryDialog_paymentPlan" role="dialog" aria-modal="true" aria-labelledby="financeEntryTitle_paymentPlan" hidden onkeydown="financeEntryDialogKeydown(event,'paymentPlan')">
         <div class="finance-guide-panel">
@@ -3062,7 +3201,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
 
         <div class="search-bar-container">
-            <input type="text" id="planSearchInput" class="search-input" placeholder="🔍 Search payment plans..." oninput="render()">
+            <input type="text" id="planSearchInput" class="search-input" placeholder="Search payment plans..." oninput="render()">
         </div>
 
         <div class="plan-card">
@@ -3082,7 +3221,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         <div class="stat-card"><h3>Next Payment Due</h3><div class="amount" id="p4Next" style="font-size:1.05rem">None</div></div>
       </div>
       <div class="form-card">
-        <h3 style="margin-bottom:10px">Add / Edit Pay in 4 Purchase</h3>
+        <h3 style="margin-bottom:10px">Installments</h3>
         <p style="color:var(--text-muted);margin-bottom:14px">Track Affirm, Klarna, Afterpay, PayPal Pay in 4, Zip, or any store. Choose your payment limit and schedule.</p>
         <button class="btn-add finance-entry-open" id="financeEntryOpen_payFour" type="button" aria-haspopup="dialog" aria-controls="financeEntryDialog_payFour" aria-expanded="false" onclick="financeOpenEntryDialog('payFour')">＋ Add Pay in 4 Purchase</button>
       <div class="finance-guide-overlay finance-entry-modal" id="financeEntryDialog_payFour" role="dialog" aria-modal="true" aria-labelledby="financeEntryTitle_payFour" hidden onkeydown="financeEntryDialogKeydown(event,'payFour')">
@@ -3127,7 +3266,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
 
         <div class="form-card">
-            <h3 style="color: var(--text); margin-bottom: 12px;">Add Purchase Item & Web Research</h3>
+            <h3 style="color: var(--text); margin-bottom: 12px;">Purchase research</h3>
             <button class="btn-add finance-entry-open" id="financeEntryOpen_purchase" type="button" aria-haspopup="dialog" aria-controls="financeEntryDialog_purchase" aria-expanded="false" onclick="financeOpenEntryDialog('purchase')">＋ Add Purchase Item</button>
       <div class="finance-guide-overlay finance-entry-modal" id="financeEntryDialog_purchase" role="dialog" aria-modal="true" aria-labelledby="financeEntryTitle_purchase" hidden onkeydown="financeEntryDialogKeydown(event,'purchase')">
         <div class="finance-guide-panel">
@@ -3182,7 +3321,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
         </div>
 
         <div class="search-bar-container">
-            <input type="text" id="purchaseSearchInput" class="search-input" placeholder="🔍 Search purchase items..." oninput="render()">
+            <input type="text" id="purchaseSearchInput" class="search-input" placeholder="Search purchase items..." oninput="render()">
         </div>
 
         <div class="plan-card">
@@ -3231,7 +3370,7 @@ html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;
 
 <div class="modal" id="essoNotifyModal">
     <div class="modal-content">
-        <h3>🔔 Installed App Reminder Settings</h3>
+        <h3>Installed App Reminder Settings</h3>
         <p style="font-size:0.9rem; color:var(--text-muted);">Get reminders when you open or return to the installed app. Background alerts while the app is closed need a separate Web Push sender/server; notification permission alone cannot schedule them.</p>
         
         <div class="input-group" style="margin-top:8px;">
