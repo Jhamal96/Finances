@@ -33,3 +33,25 @@ Frequent tab changes have no custom sliding animation. Native feedback stays wit
 The iOS source uses UIKit and WebKit. Run `sh native/ios/prepare.sh` on macOS with XcodeGen and Xcode 26 or newer, then open the generated project. It reuses the web icon. Test system material on a supported iPhone or iPad. Android uses the existing Gradle app with AndroidX WebKit. Older WebViews without message listener support retain the web bar. Windows and macOS use the existing Electron shell.
 
 The native shells load their existing hosted finance origins. They need the matching web changes on the origin to activate native navigation. No signed releases, installer updates, download hub publication or production deployment are included in this branch.
+
+## All-screen follow-up
+
+| Screen | Review finding and adjustment |
+| --- | --- |
+| Sign-in and account creation | Older purple tabs and a different icon made these feel disconnected. Use the app icon, shared selection color and appearance control. |
+| Username recovery, password recovery and password reset | Different input and action styles obscured the next step. Use the same field, focus and action styles across all three. |
+| Home, His and Hers | The top actions floated individually. Group them in a single toolbar and use the shared heading style. |
+| Expenses | Small individual totals wrapped on narrow phones. Give each spending selector a row. |
+| Calendar | Month controls blended into the page. Group them while retaining due-date colors. |
+| Payment Plans | A repeated add heading competed with the button. Label the section Payment schedule. |
+| ESSO | The old heading duplicated two entry actions. Use Scheduled payments. |
+| Allocation | The profile selector and allocation form used different borders. Match their field and panel styles. |
+| Pay in 4 | The form title repeated the action. Shorten it to Installments. |
+| Purchase Plan | The heading repeated the purchase action. Use Purchase research. |
+| To-Do and What I Owe | Extra frames around add buttons crowded personal entries. Remove redundant frames. |
+| Profiles and Settings | Inconsistent panels and icons distracted from account tools. Use shared surfaces and headings. |
+| Add, edit and reminder dialogs | Inconsistent sheets and fields. Keep fields opaque and avoid filters on ancestors of fixed dialogs. |
+| Welcome | The separate palette and brand mark were inconsistent. Use the finance icon and shared appearance controls throughout the introduction. |
+| Downloads | Mock tiles and duplicate dashboard links distracted from platform selection. Prioritize the device options and carry over the appearance preference. |
+
+The web build uses inline styles in all three documents to preserve the existing standalone distribution. Keep the household-design style and data-ajd-appearance-v2 script synchronized. The custom domain also serves Welcome and Downloads through the shared ajd-download-pages Worker.
