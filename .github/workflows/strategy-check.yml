@@ -1,0 +1,30 @@
+name: Household Finance Strategy checks
+on:
+  pull_request:
+    paths: ['index.html', 'public/index.html', 'tests/strategy*', 'tests/payfour.test.cjs', '.github/workflows/strategy-check.yml']
+  push:
+    branches: [dev/strategy-p4-scope-20261222]
+permissions:
+  contents: read
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          cmp index.html public/index.html
+          node tests/payfour.test.cjs
+          node tests/strategy.test.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          python tests/strategy_scope_browser.py

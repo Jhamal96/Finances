@@ -7370,17 +7370,23 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
         p4El('History').open=false;
         renderPayFour();
     }
-    function p4Rows(data,combined){
-        const shared=p4Shared(),active=shared?.key||financeActiveProfile(data);
-        const keys=combined&&!shared?Object.keys(data.financeProfiles):[active];
+    // Own-account view only. Shared tracker data is never expanded across profiles.
+    function p4OwnedRows(data,combined){
+        const active=financeActiveProfile(data),keys=combined?Object.keys(data.financeProfiles):[active];
         const rows=[];
         for(const source of keys){
-            for(const p of p4Bucket(data,source)||[]){
-                if(combined&&!shared&&p.owner!=='combined'&&!p.includeCombined)continue;
-                rows.push({p,source,profile:shared?.profile.name||data.financeProfiles[source]?.name});
+            const plans=source===active?data.payFourPlans:data.financeProfiles[source]?.payFourPlans;
+            for(const [planIndex,p] of (Array.isArray(plans)?plans:[]).entries()){
+                if(combined&&p.owner!=='combined'&&!p.includeCombined)continue;
+                rows.push({p,source,profile:data.financeProfiles[source]?.name,planIndex});
             }
         }
         return rows;
+    }
+    function p4Rows(data,combined){
+        const shared=p4Shared();
+        if(!shared)return p4OwnedRows(data,combined);
+        return (p4Bucket(data,shared.key)||[]).map(p=>({p,source:shared.key,profile:shared.profile.name}));
     }
     function p4Groups(rows,today){
         const active=[],history=[];
@@ -9315,6 +9321,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 #msPanel summary{cursor:pointer;font-weight:650;padding:9px 0}
 #msPanel output{display:block;font-size:clamp(24px,5vw,34px);letter-spacing:-.035em;font-weight:700;font-variant-numeric:tabular-nums}
 #msPanel .msHero{background:var(--fn-fill)}
+#msPanel #msScope{color:var(--text);font-weight:600;font-size:.86rem}
 #msPanel .msBar{height:5px;border-radius:5px;background:var(--fn-ink);margin:4px 0}
 #msPanel .msBar+div{background:var(--accent-hers)}
 #msPanel [hidden]{display:none!important}
@@ -9329,6 +9336,9 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 <label><input id="msDaily" type="checkbox">Show a daily review reminder on Home</label><small>Review preferences stay in this browser for your account.</small></details></section>
 <section><h3>Try a purchase</h3>
 <label>Purchase price ($)<input id="msBuy" type="number" min="0" step=".01" inputmode="decimal" placeholder="0"></label>
+<label for="msPayFourScope">Pay in 4 estimate scope</label>
+<select id="msPayFourScope" aria-describedby="msScope"><option value="selected">Selected Profile</option><option value="combined">Combined</option></select>
+<p id="msScope" role="status"></p>
 <strong id="msAfter" aria-live="polite"></strong><small>Enter your balance below to see the result. Amounts clear when you close this window. No payments or records change.</small></section>
 </div><section class="msHero">
 <strong id="msCaption">30-day spending estimate</strong><output id="msResult" aria-live="polite"></output>
@@ -9336,7 +9346,6 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 <div class="msRow"><label>Available balance ($)<input type="number" step=".01" min="0" inputmode="decimal" placeholder="Enter balance" id="msCash"></label>
 <label>Other reserves ($)<input type="number" min="0" step=".01" placeholder="0" inputmode="decimal" id="msReserve"></label></div>
 <small>Use funds already available. Reserve money for commitments outside this list, including separate payment plans, private debts and bills that haven’t rolled over. Future income is excluded.</small>
-<small id="msScope"></small>
 </section>
 <section><h3>Payments to cover</h3><p id="msRisk"></p>
 <details id="msDetails"><summary id="msDue"></summary><small>Uncheck duplicate entries for this estimate only. Paid items are already excluded.</small><div id="msList"></div></details>
@@ -9359,6 +9368,7 @@ function reminder(){
 }
 function clearReport(){
  for(const id of ['Cash','Reserve','Buy'])$(id).value='';
+ $('PayFourScope').value='selected';$('PayFourScope').disabled=false;
  for(const id of ['Result','Scope','Risk','Summary','After','Week','Year','Chart','List','Due'])$(id).replaceChildren();
  $('Details').open=false;
  panel.oninput=null;panel.onchange=null;
@@ -9379,8 +9389,11 @@ function open(){
  let data;
  try{const raw=JSON.parse(localStorage.getItem(FINANCE_STORAGE_KEY));if(raw)data=financeShowProfile(raw)}catch{}
  if(!data){alert('No local snapshot available. Refresh from cloud and try again.');return}
- const rows=[],expenses=[],pay=[],ids=new Set(),matches=new Map();
- let missing=0;
+ const expenses=[],pay=[],ids=new Set(),matches=new Map(),choices=new Map();
+ let rows=[],due=[],missing=0,currentScope='';
+ const ownedProfile=financeActiveProfile(data),profileName=data.financeProfiles[ownedProfile].name;
+ const externalProfile=(localStorage.getItem(financeProfileKey())||'').startsWith('shared|');
+ $('PayFourScope').disabled=externalProfile;
  function add(kind,x,name,value,paid,id){
   if(paid)return;
   const day=String(x.dueDate||'').slice(0,10);
@@ -9388,7 +9401,8 @@ function open(){
   const key=JSON.stringify([kind,id,day]);
   if(id!=null&&ids.has(key))return;
   ids.add(key);
-  const row={day,kind,name:String(name||kind),value,include:true};
+  const rowKey=id!=null?key:JSON.stringify([kind,day,value,name,rows.length]);
+  const row={key:rowKey,day,kind,name:String(name||kind),value,include:choices.get(rowKey)!==false};
   const k=day+'|'+value,other=matches.get(k);
   if(other){other.check=row.check=true}
   matches.set(k,row);rows.push(row);
@@ -9397,23 +9411,37 @@ function open(){
   const day=String(x.date||'').slice(0,10);
   if(/^\d{4}-\d\d-\d\d$/.test(day)&&day<=now&&Number.isSafeInteger(value))target.push({day,value});
  }
- for(const m of Object.values(data.months||{}))for(const owner of ['his','her']){
-  for(const x of list(m?.[owner]))add(owner==='his'?'His':'Hers',x,x.name,Math.round(x.amount*100),x.isPaid,x.id);
+ for(const m of Object.values(data.months||{}))for(const owner of ['his','her'])
   for(const x of list(m?.[owner+'Pay']))activity(pay,x,Math.round(x.amount*100));
- }
- for(const x of list(data.esso))add('ESSO',x,x.name,Math.round(x.amount*100),x.isPaid,x.id);
- list(data.payFourPlans).forEach((p,i)=>list(p.installments).forEach((x,j)=>add('Pay in 4',x,[p.store,p.provider].filter(Boolean).join(' · '),Number(x.amountCents),x.paid,[p.id??i,j])));
  for(const x of list(data.monthlyExpenses))activity(expenses,x,Number(x.amountCents));
- const due=rows.filter(x=>x.day<=end).sort((a,b)=>a.day.localeCompare(b.day));
- $('Scope').textContent='Local snapshot · Household bills and ESSO · Pay in 4 profile: '+data.financeProfiles[financeActiveProfile(data)].name+' · Through '+end+'.';
- $('Due').textContent='Review '+due.length+' unpaid entries';
- $('Details').open=due.some(x=>x.check);
- for(const x of due){
-  const label=document.createElement('label'),box=document.createElement('input'),note=document.createElement('small');
-  label.style.display='block';box.type='checkbox';box.checked=true;
-  box.oninput=()=>x.include=box.checked;
-  note.textContent=x.kind+' · '+x.day+(x.day<now?' · Overdue':'')+(x.check?' · Check for duplicate':'');
-  label.append(box,x.name+' · '+money(x.value),note);$('List').append(label);
+ function rebuildPayments(scope){
+  currentScope=scope;rows=[];missing=0;ids.clear();matches.clear();
+  for(const m of Object.values(data.months||{}))for(const owner of ['his','her'])
+   for(const x of list(m?.[owner]))add(owner==='his'?'His':'Hers',x,x.name,Math.round(x.amount*100),x.isPaid,x.id);
+  for(const x of list(data.esso))add('ESSO',x,x.name,Math.round(x.amount*100),x.isPaid,x.id);
+  const combined=scope==='combined';
+  // This snapshot is from our own account, never from an invite-only tracker.
+  for(const {p,source,profile,planIndex} of p4OwnedRows(data,combined)){
+   list(p.installments).forEach((x,j)=>add('Pay in 4',x,[p.store,p.provider,profile].filter(Boolean).join(' · '),Number(x.amountCents),x.paid,[source,p.id??planIndex,j]));
+  }
+  due=rows.filter(x=>x.day<=end).sort((a,b)=>a.day.localeCompare(b.day));
+  $('Scope').textContent='Household bills and ESSO · '+(combined?'Pay in 4: Combined (opted-in plans in your own profiles)':'Pay in 4: Selected Profile — '+profileName)+' · Through '+end+'.'+(externalProfile?' A shared tracker is selected; only your own '+profileName+' profile is counted. Select an owned profile to use Combined.':'');
+  $('Due').textContent='Review '+due.length+' unpaid entries';
+  $('Details').open=$('Details').open||due.some(x=>x.check);
+  $('List').replaceChildren();
+  for(const x of due){
+   const label=document.createElement('label'),box=document.createElement('input'),note=document.createElement('small');
+   label.style.display='block';box.type='checkbox';box.checked=x.include;
+   box.oninput=()=>{x.include=box.checked;choices.set(x.key,box.checked)};
+   note.textContent=x.kind+' · '+x.day+(x.day<now?' · Overdue':'')+(x.check?' · Check for duplicate':'');
+   label.append(box,x.name+' · '+money(x.value),note);$('List').append(label);
+  }
+ }
+ function updateEstimate(){
+  if(!auth()||financeAuthUser.id!==account)return reset();
+  const scope=!externalProfile&&$('PayFourScope').value==='combined'?'combined':'selected';
+  if(scope!==currentScope)rebuildPayments(scope);
+  calculate();
  }
  function calculate(){
   const selected=due.filter(x=>x.include),late=selected.filter(x=>x.day<now),owed=total(selected);
@@ -9456,9 +9484,13 @@ function open(){
   try{localStorage.setItem(pref(),JSON.stringify({daily:$('Daily').checked,start:$('Start').value,period:$('Period').value,seen:now}))}catch{}
   reminder();
  }
- panel.oninput=()=>{if(!auth()||financeAuthUser.id!==account)return reset();calculate()};
- panel.onchange=e=>{if(auth()&&financeAuthUser.id===account&&[$('Start'),$('Daily'),$('Period')].includes(e.target))review()};
- calculate();review();panel.showModal();panel.scrollTop=0;
+ panel.oninput=updateEstimate;
+ panel.onchange=e=>{
+  if(!auth()||financeAuthUser.id!==account)return reset();
+  if(e.target===$('PayFourScope'))updateEstimate();
+  if([$('Start'),$('Daily'),$('Period')].includes(e.target))review();
+ };
+ updateEstimate();review();panel.showModal();panel.scrollTop=0;
 }
 $('Home').onclick=$('Menu').onclick=open;
 })();
