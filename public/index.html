@@ -3220,8 +3220,9 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 
     <!-- PAY IN FOUR TRACKER -->
     <section id="mainPayFourView" style="display:none;">
-      <div class="finance-profile-switcher"><label for="mainPayFourViewProfileSelect">Profile</label><select id="mainPayFourViewProfileSelect" data-finance-profile onchange="financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
+      <div class="finance-profile-switcher"><label for="mainPayFourViewProfileSelect">Profile</label><select id="mainPayFourViewProfileSelect" data-finance-profile onchange="p4El('CombinedView').setAttribute('aria-pressed','false');financeSelectProfile(this.value)"></select><button type="button" class="btn-secondary" onclick="switchMainPage('profiles')">Manage Profiles</button></div>
 <div data-finance-shared-banner hidden role="status" class="finance-shared-banner"></div>
+      <div class="p4Views" id="p4Views" role="group" aria-label="Show purchases"><button id="p4ProfileView" type="button" aria-pressed="true" onclick="p4SetView(false)">Selected profile</button><button id="p4CombinedView" type="button" aria-pressed="false" onclick="p4SetView(true)">Combined</button></div>
       <div class="summary-grid">
         <div class="stat-card"><h3>Total Purchased</h3><div class="amount" id="p4Total" style="color:var(--accent-combined)">$0.00</div></div>
         <div class="stat-card"><h3>Amount Paid</h3><div class="amount" id="p4Paid" style="color:var(--paid)">$0.00</div></div>
@@ -3239,23 +3240,32 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
           </div>
           <div class="finance-guide-scroll"><form id="p4Form" onsubmit="submitPayFour(event)" class="income-form-grid" style="grid-template-columns:repeat(auto-fit,minmax(185px,1fr))">
           <input type="hidden" id="p4Id">
-          <label>Provider / Payment Service<input id="p4Provider" placeholder="e.g. Klarna" required maxlength="80"></label>
-          <label>Store / Place<input id="p4Store" placeholder="e.g. Best Buy" required maxlength="100"></label>
-          <label>Purchase / Description<input id="p4Description" placeholder="What did you buy?" maxlength="120"></label>
-          <label>Total Purchase ($)<input id="p4Amount" type="number" min="0.01" step="0.01" required></label>
-          <label>Number of Payments (limit 2–36)<input id="p4Count" type="number" min="2" max="36" step="1" value="4" required oninput="p4AutoEnd()"></label>
+          <label>Provider<input id="p4Provider" placeholder="e.g. Klarna" required maxlength="80"></label>
+          <label>Store<input id="p4Store" placeholder="e.g. Best Buy" required maxlength="100"></label>
+          <label>Purchase<input id="p4Description" placeholder="What did you buy?" maxlength="120"></label>
+          <label>Total ($)<input id="p4Amount" type="number" min="0.01" step="0.01" required></label>
+          <label>Payments (2–36)<input id="p4Count" type="number" min="2" max="36" step="1" value="4" required oninput="p4AutoEnd()"></label>
           <label>Frequency<select id="p4Frequency" onchange="p4AutoEnd()"><option value="bi-weekly" selected>Every 2 weeks</option><option value="weekly">Every week</option><option value="monthly">Monthly</option><option value="custom">Space evenly between dates</option></select></label>
-          <label>First Payment / Start Date<input id="p4Start" type="date" required onchange="p4AutoEnd()"></label>
-          <label>Last Payment / End Date<input id="p4End" type="date" required></label>
-          <label>Owner<select id="p4Owner"><option value="his">His</option><option value="her">Hers</option><option value="combined">Combined</option></select></label>
-          <div style="display:flex;gap:8px;align-items:end"><button class="btn-add" id="p4SubmitButton" type="submit">Save Plan</button><button class="btn-secondary" type="button" onclick="p4ResetForm()">Clear</button></div>
-        </form><div class="finance-entry-modal-footer"><button type="button" class="btn-secondary" onclick="financeCancelEntryDialog('payFour')">Cancel</button></div></div>
+          <label>First payment<input id="p4Start" type="date" required onchange="p4AutoEnd()"></label>
+          <label>Last payment<input id="p4End" type="date" required></label>
+          <label>Owner<select id="p4Owner" onchange="p4ChooseProfile()"><option value="his">His</option><option value="her">Hers</option><option value="combined">Combined</option></select></label>
+          <div class="p4Options">
+            <label>Save to profile<select id="p4Destination" required aria-describedby="p4DestinationNote"></select></label>
+            <label class="p4Check"><input id="p4Combined" type="checkbox">Also show in Combined</label>
+            <small id="p4DestinationNote" style="grid-column:1/-1;color:var(--text-muted)"></small>
+          </div>
+          <div class="p4Actions">
+            <button type="button" class="btn-secondary" onclick="financeCancelEntryDialog('payFour')">Cancel</button>
+            <button class="btn-secondary" type="button" onclick="p4ResetForm();p4Begin();p4El('Provider').focus()">Clear</button>
+            <button class="btn-add" id="p4SubmitButton" type="submit">Save Plan</button>
+          </div>
+        </form></div>
         </div>
       </div>
         <p style="color:var(--text-muted);font-size:.8rem;margin-top:12px">The first installment is scheduled on the start date. You can edit the end date to distribute installments across your preferred timeframe.</p>
       </div>
-      <div class="search-bar-container"><input class="search-input" id="p4Search" oninput="renderPayFour()" placeholder="🔎 Search provider, store or purchase..."></div>
-      <div class="plan-card"><h3 style="margin-bottom:12px">Your Pay in 4 Plans</h3><div id="p4List"></div></div>
+      <div class="search-bar-container"><input class="search-input" type="search" id="p4Search" oninput="renderPayFour()" placeholder="🔎 Search provider, store or purchase..."></div>
+      <div class="plan-card"><h3 style="margin-bottom:12px">Active plans</h3><div id="p4List"></div><details id="p4History"><summary id="p4HistoryLabel">History</summary><div id="p4Finished"></div></details></div>
     </section>
 
     <!-- MAIN PAGE 5: Purchase Plan View -->
@@ -4990,6 +5000,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
         const dialog=document.getElementById('financeEntryDialog_'+key);
         if(!dialog || (financeEntryDialogActive && financeEntryDialogActive!==key))return;
         if(!dialog.hidden)return;
+        if(key==='payFour'&&!title){p4ResetForm();p4Begin();}
         financeEntryDialogActive=key;
         financeEntryReturnFocus=document.activeElement;
         const heading=dialog.querySelector('h2');
@@ -5074,6 +5085,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
         }
         if(event.key!=='Tab')return;
         const scope=dateOpen?picker:dialog.querySelector('.finance-guide-panel');
+        if(key==='payFour'&&!dateOpen)return p4Tab(event,scope);
         const controls=Array.from(scope.querySelectorAll('button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
             .filter(el=>!el.closest('[hidden]') && el.getClientRects().length);
         if(!controls.length){event.preventDefault();return;}
@@ -7325,6 +7337,74 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
         const last=freq==='monthly'?p4PlusMonths(first,count-1):new Date(first.getTime()+(count-1)*(freq==='weekly'?7:14)*86400000);
         document.getElementById('p4End').value=p4YMD(last);
     }
+    const p4El=id=>document.getElementById('p4'+id);
+    const p4Shared=()=>financeTrackerVisible()?financeSelectedShared():null;
+    const p4Pref=owner=>'finance_p4_destination_v1_'+financeAuthUser.id+'_'+owner;
+    function p4Bucket(data,key){
+        const shared=p4Shared();
+        if(shared)return shared.key===key?data.payFourPlans:null;
+        if(!Object.hasOwn(data.financeProfiles,key))return null;
+        return key===financeActiveProfile(data)?data.payFourPlans:data.financeProfiles[key].payFourPlans;
+    }
+    function p4ChooseProfile(source){
+        const d=getStoredData(), owner=p4El('Owner').value, select=p4El('Destination'), shared=p4Shared();
+        const options=shared?[[shared.key,shared.profile]]:Object.entries(d.financeProfiles);
+        select.replaceChildren();
+        for(const [key,p] of options)select.add(new Option(p.name,key));
+        const remembered=localStorage.getItem(p4Pref(owner));
+        select.value=shared?.key||source||(options.some(([key])=>key===remembered)?remembered:financeActiveProfile(d));
+        select.disabled=!!shared;
+        p4El('Combined').parentElement.hidden=!!shared||owner==='combined';
+        p4El('DestinationNote').textContent=shared?'This purchase stays in the shared profile.':'Your profile choice for this owner is remembered on this device.';
+    }
+    function p4Begin(source,plan){
+        const d=getStoredData();
+        p4El('Form').dataset.source=source||p4Shared()?.key||financeActiveProfile(d);
+        p4El('Form').dataset.context=JSON.stringify([financeAuthUser.id,p4Shared()?.key||financeActiveProfile(d)]);
+        p4El('Combined').checked=!!plan?.includeCombined;
+        p4ChooseProfile(source);
+    }
+    function p4SetView(combined){
+        p4El('CombinedView').setAttribute('aria-pressed',String(combined));
+        p4El('Search').value='';
+        p4El('History').open=false;
+        renderPayFour();
+    }
+    function p4Rows(data,combined){
+        const shared=p4Shared(),active=shared?.key||financeActiveProfile(data);
+        const keys=combined&&!shared?Object.keys(data.financeProfiles):[active];
+        const rows=[];
+        for(const source of keys){
+            for(const p of p4Bucket(data,source)||[]){
+                if(combined&&!shared&&p.owner!=='combined'&&!p.includeCombined)continue;
+                rows.push({p,source,profile:shared?.profile.name||data.financeProfiles[source]?.name});
+            }
+        }
+        return rows;
+    }
+    function p4Groups(rows,today){
+        const active=[],history=[];
+        for(const row of rows){
+            const p=row.p,parts=p.installments||[];
+            const unpaid=parts.filter(i=>!i.paid&&Number(i.amountCents)>0);
+            const paid=parts.reduce((n,i)=>n+(i.paid?Number(i.amountCents):0),0);
+            const due=unpaid.map(i=>i.dueDate).filter(d=>d&&d<=today).sort()[0];
+            const finished=parts.length>0&&!unpaid.length&&paid>=Number(p.amountCents);
+            const stamp=finished?parts.map(i=>i.paidDate||'').sort().pop():p.createdAt;
+            (finished?history:active).push({...row,due,stamp:stamp||p.createdAt||''});
+        }
+        const recent=(a,b)=>String(b.stamp).localeCompare(String(a.stamp));
+        active.reverse().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||recent(a,b));
+        history.reverse().sort(recent);
+        return {active,history};
+    }
+    function p4Tab(event,scope){
+        const fields=[...scope.querySelectorAll('input:not([type=hidden]),select,button')].filter(x=>!x.disabled&&x.getClientRects().length);
+        const i=fields.indexOf(event.target);
+        if(i<0)return;
+        event.preventDefault();
+        fields[(i+(event.shiftKey?-1:1)+fields.length)%fields.length].focus();
+    }
     function p4ResetForm() {
         document.getElementById('p4Form').reset();
         document.getElementById('p4Id').value='';
@@ -7342,69 +7422,121 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
         const dates=p4ScheduledDates(start,end,count,freq);
         if(dates.some((date,i)=>i>0&&date<=dates[i-1]) || dates.some(date=>date>end)) return alert('The dates do not fit the selected installment frequency. Adjust the end date or use “Space evenly between dates”.');
         const data=getStoredData(); data.payFourPlans ||= [];
-        const edit=data.payFourPlans.find(p=>p.id===val('p4Id'));
+        const shared=p4Shared(),source=p4El('Form').dataset.source,destination=val('p4Destination');
+        if(p4El('Form').dataset.context!==JSON.stringify([financeAuthUser.id,shared?.key||financeActiveProfile(data)])||
+           (shared&&shared.permission!=='edit'))return alert('Profile changed. Reopen this form before saving.');
+        const from=p4Bucket(data,source),to=p4Bucket(data,destination);
+        if(!from||!to)return alert('Profile unavailable. Reopen this form.');
+        const edit=from.find(p=>p.id===val('p4Id'));
+        if(val('p4Id')&&!edit)return alert('Purchase no longer available. Refresh and try again.');
+        if(edit&&from!==to&&to.some(p=>p.id===edit.id))return alert('This purchase already exists in the selected profile.');
         const amounts=Array.from({length:count},(_,i)=>Math.floor(amount/count)+(i<amount%count?1:0));
         const installments=dates.map((date,i)=>({dueDate:date,amountCents:amounts[i],paid:false,paidDate:null}));
         if(edit) {
             const previous=edit.installments||[];
             installments.forEach((inst,i)=>{if(previous[i]?.paid){inst.paid=true;inst.paidDate=previous[i].paidDate||null;}});
         }
-        const plan={id:edit?.id||('p4_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),provider:val('p4Provider').trim(),store:val('p4Store').trim(),description:val('p4Description').trim(),amountCents:amount,count,frequency:freq,startDate:start,endDate:end,owner:val('p4Owner'),installments,createdAt:edit?.createdAt||new Date().toISOString()};
-        if(edit) Object.assign(edit,plan); else data.payFourPlans.push(plan);
-        saveData(data); p4ResetForm(); renderPayFour(); financeHideEntryDialog('payFour');
+        const plan={id:edit?.id||('p4_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),provider:val('p4Provider').trim(),store:val('p4Store').trim(),description:val('p4Description').trim(),amountCents:amount,count,frequency:freq,startDate:start,endDate:end,owner:val('p4Owner'),includeCombined:shared?!!edit?.includeCombined:val('p4Owner')!=='combined'&&p4El('Combined').checked,installments,createdAt:edit?.createdAt||new Date().toISOString()};
+        if(edit&&from!==to)from.splice(from.indexOf(edit),1);
+        if(edit&&from===to)Object.assign(edit,plan);else to.push({...edit,...plan});
+        saveData(data);
+        if(!shared){
+            const stored=JSON.parse(localStorage.getItem(FINANCE_STORAGE_KEY)||'{}');
+            if(!stored.financeProfiles?.[destination]?.payFourPlans?.some(x=>x.id===plan.id&&x.createdAt===plan.createdAt))return;
+            try{localStorage.setItem(p4Pref(plan.owner),destination)}catch{}
+        }
+        p4ResetForm();financeHideEntryDialog('payFour');
+        p4El('Search').value='';
+        if(!shared&&destination!==financeActiveProfile(data))financeSelectProfile(destination);
+        p4SetView(false);
     }
-    function p4Toggle(id,index) {
-        const data=getStoredData(), plan=(data.payFourPlans||[]).find(p=>p.id===id);
+    function p4Toggle(id,index,source) {
+        const data=getStoredData(), plan=p4Bucket(data,source)?.find(p=>p.id===id);
         if(!plan||!plan.installments[index])return;
         const installment=plan.installments[index]; installment.paid=!installment.paid;
-        installment.paidDate=installment.paid?new Date().toISOString().slice(0,10):null;
+        installment.paidDate=installment.paid?p4YMD(new Date()):null;
         saveData(data); renderPayFour();
     }
-    function p4Edit(id) {
-        const plan=(getStoredData().payFourPlans||[]).find(p=>p.id===id); if(!plan)return;
+    function p4Edit(id,source) {
+        const plan=p4Bucket(getStoredData(),source)?.find(p=>p.id===id); if(!plan)return;
         const set=(id,value)=>document.getElementById(id).value=value;
         set('p4Id',plan.id);set('p4Provider',plan.provider);set('p4Store',plan.store);set('p4Description',plan.description||'');
         set('p4Amount',(plan.amountCents/100).toFixed(2));set('p4Count',plan.count);set('p4Frequency',plan.frequency);
         set('p4Start',plan.startDate);set('p4End',plan.endDate);set('p4Owner',plan.owner||'his');
         document.getElementById('p4SubmitButton').textContent='Update Plan';
-        financeOpenEntryDialog('payFour','Edit Pay in 4 Purchase');
+        p4Begin(source,plan);financeOpenEntryDialog('payFour','Edit Pay in 4 Purchase');
     }
-    function p4Delete(id) {
+    function p4Delete(id,source) {
         if(!confirm('Delete this Pay in 4 plan and its payment history?'))return;
-        const data=getStoredData(); data.payFourPlans=(data.payFourPlans||[]).filter(p=>p.id!==id);
+        const data=getStoredData(),bucket=p4Bucket(data,source);if(!bucket)return;const at=bucket.findIndex(p=>p.id===id);if(at<0)return;bucket.splice(at,1);
         saveData(data);if(document.getElementById('p4Id').value===id)p4ResetForm(); renderPayFour();
     }
     function renderPayFour() {
-        const plans=getStoredData().payFourPlans||[], search=document.getElementById('p4Search').value.toLowerCase();
+        if(!financeAuthUser)return;
+        const data=getStoredData(),shared=p4Shared(),today=p4YMD(new Date());
+        if(shared)p4El('CombinedView').setAttribute('aria-pressed','false');
+        p4El('Views').hidden=!!shared;
+        const combined=!shared&&p4El('CombinedView').getAttribute('aria-pressed')==='true';
+        p4El('ProfileView').setAttribute('aria-pressed',String(!combined));
+        const search=p4El('Search').value.trim().toLowerCase();
+        const {active,history}=p4Groups(p4Rows(data,combined),today);
+        const plans=[...active,...history].map(x=>x.p);
         let total=0,paid=0,next=null;
-        for(const p of plans){total+=p.amountCents;for(const inst of (p.installments||[])){if(inst.paid)paid+=inst.amountCents;else if(!next||inst.dueDate<next.dueDate)next={...inst,provider:p.provider};}}
+        for(const p of plans){total+=Number(p.amountCents);for(const inst of (p.installments||[])){if(inst.paid)paid+=Number(inst.amountCents);else if(inst.amountCents>0&&(!next||inst.dueDate<next.dueDate))next={...inst,provider:p.provider};}}
         document.getElementById('p4Total').textContent=p4Money(total);
         document.getElementById('p4Paid').textContent=p4Money(paid);
         document.getElementById('p4Remaining').textContent=p4Money(total-paid);
         const nxt=document.getElementById('p4Next');
-        nxt.textContent=next?`${p4Money(next.amountCents)} · ${p4Date(next.dueDate).toLocaleDateString()} (${next.provider})`:plans.length?'All paid!':'No plans yet';
+        nxt.textContent=next?`${p4Money(next.amountCents)} · ${p4Date(next.dueDate).toLocaleDateString()} (${next.provider})`:history.length?'All paid!':'No plans yet';
         nxt.style.color=next&&next.dueDate<p4YMD(new Date())?'var(--urgent)':'var(--text)';
-        const visible=plans.filter(p=>[p.provider,p.store,p.description,p.owner].some(v=>String(v||'').toLowerCase().includes(search)));
-        visible.sort((a,b)=>a.endDate.localeCompare(b.endDate));
-        document.getElementById('p4List').innerHTML=visible.length?visible.map(p=>{
+        const matches=({p,profile})=>[p.provider,p.store,p.description,p.owner,profile].some(v=>String(v||'').toLowerCase().includes(search));
+        const cards=rows=>rows.map(({p,source,profile,due})=>{
             const completed=p.installments.filter(i=>i.paid).length;
             const sumPaid=p.installments.reduce((n,i)=>n+(i.paid?i.amountCents:0),0);
             const pct=Math.round(completed/p.count*100);
-            return `<article class="plan-item-row" style="display:block;margin-bottom:14px">
+            return `<article class="plan-item-row" data-p4-id="${p4Esc(p.id)}" data-p4-source="${p4Esc(source)}" style="display:block;margin-bottom:14px">
+              ${due?'<strong style="color:var(--debts)">'+(due===today?'Due today':'Overdue · '+p4Esc(due))+'</strong>':''}
               <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:start">
-                <div><h3>${p4Esc(p.provider)} — ${p4Esc(p.store)}</h3><div class="item-meta">${p4Esc(p.description||'Purchase')} · ${p4Esc(p.owner)} · ${p4Esc(p.frequency)} · ${p4Esc(p.startDate)} → ${p4Esc(p.endDate)}</div></div>
-                <div style="display:flex;gap:8px"><button class="btn-edit" onclick="p4Edit('${p.id}')">Edit</button><button class="delete-btn" aria-label="Delete plan" onclick="p4Delete('${p.id}')">×</button></div>
+                <div><h3>${p4Esc(p.provider)} — ${p4Esc(p.store)}</h3><div class="item-meta">${p4Esc(p.description||'Purchase')} · ${p4Esc(profile)} · ${p4Esc(({his:'His',her:'Hers',combined:'Combined'})[p.owner]||p.owner)}${p.includeCombined&&p.owner!=='combined'?' + Combined':''} · ${p4Esc(p.frequency)} · ${p4Esc(p.startDate)} → ${p4Esc(p.endDate)}</div></div>
+                <div style="display:flex;gap:8px"><button class="btn-edit" data-p4-action="edit">Edit</button><button class="delete-btn" aria-label="Delete plan" data-p4-action="delete">×</button></div>
               </div>
               <div style="margin-top:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>${p4Money(p.amountCents)} total</strong><span>${completed} of ${p.count} paid · ${p4Money(p.amountCents-sumPaid)} left</span></div>
               <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:var(--paid)"></div></div>
               <div style="display:grid;gap:8px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(205px,1fr))">
-              ${p.installments.map((inst,i)=>`<label style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.03);border:1px solid var(--card-border);border-radius:10px;cursor:pointer"><input type="checkbox" style="width:20px;min-height:20px;accent-color:var(--paid)" ${inst.paid?'checked':''} onchange="p4Toggle('${p.id}',${i})"><span style="font-size:.85rem"><strong>Payment ${i+1}/${p.count}</strong><br>${p4Money(inst.amountCents)} · ${p4Esc(inst.dueDate)}${inst.paid?' · Paid':inst.dueDate<p4YMD(new Date())?' · Overdue':''}</span></label>`).join('')}
+              ${p.installments.map((inst,i)=>`<label style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.03);border:1px solid var(--card-border);border-radius:10px;cursor:pointer"><input type="checkbox" style="width:20px;min-height:20px;accent-color:var(--paid)" ${inst.paid?'checked':''} data-p4-index="${i}"><span style="font-size:.85rem"><strong>Payment ${i+1}/${p.count}</strong><br>${p4Money(inst.amountCents)} · ${p4Esc(inst.dueDate)}${inst.paid?' · Paid':inst.dueDate<p4YMD(new Date())?' · Overdue':''}</span></label>`).join('')}
               </div>
             </article>`;
-        }).join(''):'<p style="color:var(--text-muted)">No matching Pay in 4 plans yet. Add your first one above.</p>';
+        }).join('');
+        const finished=history.filter(matches);
+        p4El('List').innerHTML=cards(active.filter(matches))||'<p>No active plans in this view.</p>';
+        p4El('HistoryLabel').textContent='History ('+finished.length+')';
+        p4El('Finished').innerHTML=cards(finished)||'<p>No completed plans in this view.</p>';
+        if(search&&finished.length)p4El('History').open=true;
+        for(const box of [p4El('List'),p4El('Finished')]){
+            box.onclick=e=>{
+                const b=e.target.closest('[data-p4-action]');if(!b||b.disabled)return;
+                const {p4Id,p4Source}=b.closest('article').dataset;
+                if(b.dataset.p4Action==='edit')p4Edit(p4Id,p4Source);else p4Delete(p4Id,p4Source);
+            };
+            box.onchange=e=>{
+                const i=e.target.dataset.p4Index;if(i==null||e.target.disabled)return;
+                const {p4Id,p4Source}=e.target.closest('article').dataset;
+                p4Toggle(p4Id,Number(i),p4Source);
+            };
+        }
+        financeApplySharingPermissions();
     }
 
 
+    function p4RefreshDay(){
+        if(financeAuthUser&&document.getElementById('mainPayFourView').style.display==='block'&&!financeEntryDialogActive)renderPayFour();
+    }
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)p4RefreshDay()});
+    function p4Midnight(){
+        const next=new Date();next.setHours(24,0,1,0);
+        setTimeout(()=>{p4RefreshDay();p4Midnight()},next-Date.now());
+    }
+    p4Midnight();
     // Household-wide expense ledger: each purchase has one unique id and one owner.
     // Together expenses are included in Combined, never counted in His or Hers.
     const financeExpenseCategories=['Shopping','Groceries','Eating Out','Dinner','Coffee & Snacks',
@@ -9189,7 +9321,16 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 </style>
 <dialog id="msPanel" aria-labelledby="msTitle">
 <header><h2 id="msTitle">Money Strategy &amp; Insights</h2><button id="msClose">Done</button></header>
-<section class="msHero">
+<div class="msTop"><section><h3>Spending review</h3>
+<p id="msWeek"></p><strong id="msYear"></strong>
+<details><summary>Review settings and trends</summary><div class="msRow"><label>Week starts<select id="msStart"></select></label><label>History<select id="msPeriod"><option value="6">6 months</option><option value="12">12 months</option></select></label></div>
+<small><span class="msSpend">Expenses</span> / <span class="msIncome">Paychecks</span> by month · A dash means no entries.</small>
+<div id="msChart"></div>
+<label><input id="msDaily" type="checkbox">Show a daily review reminder on Home</label><small>Review preferences stay in this browser for your account.</small></details></section>
+<section><h3>Try a purchase</h3>
+<label>Purchase price ($)<input id="msBuy" type="number" min="0" step=".01" inputmode="decimal" placeholder="0"></label>
+<strong id="msAfter" aria-live="polite"></strong><small>Enter your balance below to see the result. Amounts clear when you close this window. No payments or records change.</small></section>
+</div><section class="msHero">
 <strong id="msCaption">30-day spending estimate</strong><output id="msResult" aria-live="polite"></output>
 <p id="msSummary"></p>
 <div class="msRow"><label>Available balance ($)<input type="number" step=".01" min="0" inputmode="decimal" placeholder="Enter balance" id="msCash"></label>
@@ -9200,15 +9341,6 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 <section><h3>Payments to cover</h3><p id="msRisk"></p>
 <details id="msDetails"><summary id="msDue"></summary><small>Uncheck duplicate entries for this estimate only. Paid items are already excluded.</small><div id="msList"></div></details>
 <button id="msCalendar">Open bills calendar</button></section>
-<section><h3>Try a purchase</h3>
-<label>Purchase price ($)<input id="msBuy" type="number" min="0" step=".01" inputmode="decimal" placeholder="0"></label>
-<strong id="msAfter" aria-live="polite"></strong><small>These amounts clear when you close this window. No payments or records change.</small></section>
-<section><h3>Spending review</h3>
-<div class="msRow"><label>Week starts<select id="msStart"></select></label><label>History<select id="msPeriod"><option value="6">6 months</option><option value="12">12 months</option></select></label></div>
-<p id="msWeek"></p><strong id="msYear"></strong>
-<small><span class="msSpend">Expenses</span> / <span class="msIncome">Paychecks</span> by month · A dash means no entries.</small>
-<div id="msChart"></div>
-<label><input id="msDaily" type="checkbox">Show a daily review reminder on Home</label><small>Review preferences stay in this browser for your account.</small></section>
 </dialog>
 <script>
 (()=>{
@@ -9483,6 +9615,48 @@ $('Home').onclick=$('Menu').onclick=open;
   html #sideDrawer,html #msPanel header{background:var(--card-bg)!important;backdrop-filter:none!important}
  }
  @media(prefers-reduced-motion:reduce){html #sideDrawer{transition:none!important}}
+}
+</style>
+<style>
+#financeEntryDialog_payFour{padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#financeEntryDialog_payFour .finance-guide-panel{width:min(100%,884px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-width:0}
+#financeEntryDialog_payFour .finance-guide-top{padding:14px 22px}
+#financeEntryDialog_payFour .finance-guide-scroll{padding:18px 22px;overflow:auto;scroll-padding-block:14px}
+#financeEntryDialog_payFour #p4Form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px;align-items:stretch;margin:0}
+#p4Form>label{display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:8px;font-size:.91rem;font-weight:550}
+#financeEntryDialog_payFour #p4Form :is(select,input:not([type=checkbox])){display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:48px;min-height:48px;line-height:1.25;padding:10px 12px;margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis}
+#p4Form input[type=date]{appearance:none;-webkit-appearance:none}
+#p4Form input::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0}
+#p4Form .p4Options{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end;padding-top:12px;border-top:1px solid var(--hf-line)}
+#p4Form .p4Options label{min-width:0;font-size:.93rem}
+#p4Form .p4Options label:first-child{display:grid;gap:8px}
+#p4Form .p4Check{display:flex;gap:10px;min-height:48px;align-items:center}
+#p4Form #p4Combined{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent-his)}
+#mainPayFourView #p4Views[hidden],#p4Form .p4Options [hidden]{display:none!important}
+#p4Form .p4Actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+#financeEntryDialog_payFour #p4Form .p4Actions button{width:auto;min-width:95px;white-space:nowrap;min-height:46px;margin:0;padding:10px 20px;font-size:1rem;border-radius:24px}
+#p4Form .p4Actions #p4SubmitButton{flex:0 1 180px}
+#p4Form .p4Actions button:first-child{margin-right:auto!important}
+#mainPayFourView .p4Views{display:flex;gap:4px;padding:4px;background:var(--card-bg);border-radius:18px;flex-wrap:wrap;margin-bottom:16px}
+#mainPayFourView .p4Views button{flex:1;min-height:44px;font-size:.94rem;font-weight:600;color:var(--text-muted);border:0;background:none;cursor:pointer;border-radius:14px;padding:8px 12px}
+#mainPayFourView .p4Views button[aria-pressed=true]{background:var(--hf-select);color:var(--accent-his)}
+#p4History summary{padding:16px 0;cursor:pointer;font-weight:600;color:var(--accent-his)}
+#p4History{border-top:1px solid var(--hf-line);margin-top:20px}
+#mainPayFourView .plan-item-row{overflow-wrap:anywhere}
+#msPanel .msTop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px}
+#msPanel .msTop section{margin:0;min-width:0;padding:16px}
+#msPanel .msTop summary{color:var(--accent-his)}
+#msPanel .msTop h3{margin-bottom:12px}
+@media(max-width:750px){
+ #financeEntryDialog_payFour #p4Form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #msPanel .msTop{grid-template-columns:1fr;margin:10px;gap:10px}
+}
+@media(max-width:510px){
+ #financeEntryDialog_payFour #p4Form,#p4Form .p4Options{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+ #financeEntryDialog_payFour .finance-guide-scroll{padding:16px}
+ #financeEntryDialog_payFour #p4Form .p4Actions{display:grid;grid-template-columns:1fr 1fr}
+ #financeEntryDialog_payFour #p4Form .p4Actions button{width:100%;padding-inline:10px;min-width:0}
+ #p4SubmitButton{grid-column:1/-1}
 }
 </style>
 </body>
