@@ -1901,15 +1901,15 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 <div id="financeAuthGate" aria-labelledby="financeAuthTitle">
   <div class="auth-card">
     <div class="auth-logo"><img src="/icon-192.png" alt=""><span id="financeAuthTitle">Household Finance</span></div>
-    <p class="auth-subtitle">Sign in to your shared household. Tasks and amounts you owe stay private to your account.</p>
+    <p class="auth-subtitle">Your household budget, bills and spending in one place.</p>
     <p id="financeAuthMessage" role="status" aria-live="polite"></p>
     <div id="authModeTabs" class="auth-modes" aria-label="Account options">
-      <button type="button" id="authTabLogin" class="active" onclick="showAuthPanel('login')">Log In</button>
-      <button type="button" id="authTabSignup" onclick="showAuthPanel('signup')">Sign Up</button>
+      <button type="button" id="authTabLogin" aria-pressed="true" class="active" onclick="showAuthPanel('login')">Log In</button>
+      <button type="button" id="authTabSignup" aria-pressed="false" onclick="showAuthPanel('signup')">Sign Up</button>
     </div>
     <form id="authLoginPanel" class="auth-panel" onsubmit="financeLogin(event)">
       <div><label for="authIdentifier">Username or email address</label><input id="authIdentifier" name="username" autocomplete="username" placeholder="Your username or email" required></div>
-      <p class="settings-muted-note" style="margin:4px 0 10px">If username login is unavailable, enter the email linked to your account with the same password.</p>
+
       <div><label for="authLoginPassword">Password</label><input id="authLoginPassword" type="password" autocomplete="current-password" placeholder="Your password" required></div>
       <button type="submit" class="btn-add">Log In</button>
       <div class="auth-links"><button type="button" class="auth-link" onclick="showAuthPanel('forgot-password')">Forgot password?</button><button type="button" class="auth-link" onclick="showAuthPanel('forgot-username')">Forgot username?</button></div>
@@ -1939,26 +1939,32 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
       <div><label for="authNewPasswordConfirm">Confirm new password</label><input id="authNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required></div>
       <button type="submit" class="btn-add">Save New Password</button>
     </form>
-    <button type="button" class="hf-access" id="hfLoginAppearance" aria-haspopup="dialog">Edit appearance</button>
-    <div class="finance-install-auth" id="financeAuthInstallSection">
-      <button type="button" class="btn-secondary" id="financeAuthInstallBtn" onclick="installFinanceApp()">⬇ Install Finance App</button>
-      <p class="finance-install-status" id="financeAuthInstallStatus" role="status" aria-live="polite">Install this secure website as an app on your device.</p>
+    <div class="authTools">
+      <button type="button" class="hf-access" id="hfLoginAppearance" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18M9 4v16M6 6v12"/></svg>Appearance</button>
+      <div class="finance-install-auth" id="financeAuthInstallSection">
+        <button type="button" class="btn-secondary" id="financeAuthInstallBtn" aria-controls="financeAuthInstallStatus" onclick="document.getElementById('financeAuthInstallStatus').hidden=false;installFinanceApp()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Install app</button>
+      </div>
     </div>
-    <p class="settings-muted-note" style="margin-top:17px;">Passwords are handled by Supabase Authentication. Your existing finance data will not be automatically assigned to a new account; import your old JSON backup after signing in.</p>
+    <p hidden class="finance-install-status" id="financeAuthInstallStatus" role="status" aria-live="polite"></p>
+    <details class="authHelp"><summary>Account help and privacy</summary>
+      <p>If your username doesn’t work, use your account email with the same password.</p>
+      <p>Your household shares the budget. Tasks and amounts you owe stay private to your account. Supabase handles sign-in.</p>
+      <p>Moving from an older version? Sign in and import your JSON backup to restore your records.</p>
+    </details>
   </div>
 </div>
 
 
 <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
-<div class="side-drawer" id="sideDrawer">
+<div class="side-drawer" id="sideDrawer" role="dialog" aria-modal="true" aria-label="All tools">
     <div class="drawer-header">
         <span class="drawer-title">All tools</span>
         <button class="btn-close-drawer" onclick="closeDrawer()">&times;</button>
     </div>
-    <div class="drawer-nav">
-        <p class="tab-nav-hint">Choose a page, or use ↗ to open it in its own browser tab.</p>
+    <div class="drawer-nav" tabindex="0" role="navigation" aria-label="Finance tools">
+        <p class="tab-nav-hint">Use ↗ to open a tool in a new tab.</p>
         <div class="drawer-nav-row"><button class="drawer-link active" id="navDashboard" onclick="switchMainPage('dashboard')">📊 Household Dashboard</button><button class="drawer-tab-open" onclick="openFinanceTab('dashboard')" title="Open Dashboard in a new tab" aria-label="Open Dashboard in a new tab">↗</button></div>
-        <div class="drawer-nav-row"><button class="btn-add" style="grid-column:1/-1" type="button" id="msMenu">Money Strategy &amp; Insights</button></div>
+        <div class="drawer-nav-row"><button type="button" id="msMenu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V4M3 20h18M7 15l5-6 4 3 5-8M17 4h4v4"/></svg>Money Strategy &amp; Insights</button></div>
 <div class="drawer-nav-row"><button class="drawer-link" id="navAllocation" onclick="switchMainPage('allocation')">💰 Money Allocation</button><button class="drawer-tab-open" onclick="openFinanceTab('allocation')" title="Open Allocation in a new tab" aria-label="Open Allocation in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navEsso" onclick="switchMainPage('esso')">📅 ESSO Due Date</button><button class="drawer-tab-open" onclick="openFinanceTab('esso')" title="Open ESSO in a new tab" aria-label="Open ESSO in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navPaymentPlan" onclick="switchMainPage('paymentPlan')">💳 Payment Plans</button><button class="drawer-tab-open" onclick="openFinanceTab('paymentPlan')" title="Open Payment Plans in a new tab" aria-label="Open Payment Plans in a new tab">↗</button></div>
@@ -2733,7 +2739,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
     </section>
     <!-- MAIN PAGE 1: Household Dashboard View -->
     <div id="mainDashboardView">
-<div class="finance-calendar-shortcut"><button type="button" class="btn-add" id="msHome">Money Strategy &amp; Insights</button><span id="msHint" hidden>Daily review · Check upcoming payments and spending</span></div>
+<button type="button" id="msHome" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V4M3 20h18M7 15l5-6 4 3 5-8M17 4h4v4"/></svg><span><strong>Money Strategy &amp; Insights</strong><small id="msHint" hidden>Review today’s bills and spending</small><small class="msSub">Check your 30-day outlook or try a purchase</small></span></button>
         <div class="finance-calendar-shortcut"><button type="button" class="btn-add" onclick="switchMainPage('calendar')">📅 View Bills Calendar</button><span>See due dates, upcoming payments, and overdue bills in one place.</span></div>
         <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:12px;">Recurring entries roll over after cloud sync. Previous months stay intact.</p>
         <!-- Date & Month Indicator Bar -->
@@ -3628,6 +3634,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
             const element = document.getElementById(id);
             if (element) element.hidden = installed;
         }
+        if(installed)document.getElementById('financeAuthInstallStatus').hidden=true;
         if (installed) return; // Do not show a status message or install notification.
         if (financeDeferredInstallPrompt)
             financeInstallStatus('Ready to install. Tap Install Finance App to open your browser’s install prompt.');
@@ -4663,7 +4670,11 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
     }
 
     function openDrawer() {
-        document.getElementById('sideDrawer').classList.add('open');
+        const menu=document.getElementById('sideDrawer');
+        menu.inert=false;
+        menu.classList.add('open');
+        menu.querySelector('.drawer-nav').scrollTop=0;
+        menu.querySelector('.btn-close-drawer').focus({preventScroll:true});
         document.getElementById('drawerOverlay').classList.add('active');
     }
 
@@ -8521,6 +8532,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
         if(!keepMessage)authMessage();
         const names={'login':'authLoginPanel','signup':'authSignupPanel','forgot-password':'authForgotPasswordPanel','forgot-username':'authForgotUsernamePanel','new-password':'authNewPasswordPanel'};
         Object.entries(names).forEach(([name,id])=>document.getElementById(id).hidden=(name!==which));
+        for(const [id,mode] of [['authTabLogin','login'],['authTabSignup','signup']])document.getElementById(id).setAttribute('aria-pressed',String(which===mode));
         document.getElementById('authModeTabs').hidden=(which==='new-password');
         document.getElementById('authTabLogin').classList.toggle('active',which==='login');
         document.getElementById('authTabSignup').classList.toggle('active',which==='signup');
@@ -8605,6 +8617,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
         financeGuidePreviousFocus=null;
         financeGuideShownThisLogin=false;
         financeAuthEpoch++;
+        closeDrawer();
         document.body.classList.remove('finance-authenticated');
         financeAuthUser=null;financeAuthProfile=null;
         financeRenderOwed();
@@ -9193,7 +9206,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
 <section><h3>Spending review</h3>
 <div class="msRow"><label>Week starts<select id="msStart"></select></label><label>History<select id="msPeriod"><option value="6">6 months</option><option value="12">12 months</option></select></label></div>
 <p id="msWeek"></p><strong id="msYear"></strong>
-<small>Monthly expenses / recorded paychecks · A dash means no entries.</small>
+<small><span class="msSpend">Expenses</span> / <span class="msIncome">Paychecks</span> by month · A dash means no entries.</small>
 <div id="msChart"></div>
 <label><input id="msDaily" type="checkbox">Show a daily review reminder on Home</label><small>Review preferences stay in this browser for your account.</small></section>
 </dialog>
@@ -9319,6 +9332,159 @@ $('Home').onclick=$('Menu').onclick=open;
 })();
 </script>
 
+<style id="finance-refinements">
+@media screen {
+ html[data-finance-ui] {
+  --bg:#0d0e12;--card-bg:#1c1d23;--card-border:#35363e;--text:#f5f5f7;--text-muted:#b0b1ba;
+  --accent-his:#72b7ff;--accent-hers:#ff82a9;--accent-combined:#b99bff;
+  --hf-title:clamp(1.65rem,3.3vw,2.15rem);--hf-radius:21px;--hf-inner:13px;--hf-gap:14px;
+  --hf-line:rgba(235,235,245,.12);--hf-select:rgba(64,150,255,.16);--hf-action:#0066d6;
+  --hf-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif
+ }
+ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#121214}
+ html[data-finance-ui] body :is(h1,h2,h3,.drawer-title,.auth-logo,.amount,.stat-value,.section-title,.hero h1,#mainPageHeaderTitle){
+  font-family:var(--hf-font);letter-spacing:-.032em;line-height:1.16;text-wrap:balance
+ }
+ html[data-finance-ui] body :is(.container,.auth-panel,.wizard,.actions) :is(button.btn-add,.btn.primary,.primary){
+  background:var(--hf-action);color:white;border-radius:24px;min-height:46px;font-weight:600
+ }
+ html[data-finance-ui] body :is(.hero h1,.slide h2){letter-spacing:-.042em;font-size:clamp(2rem,5vw,3.4rem);line-height:1.08}
+ html[data-finance-ui] body :is(.platform,.option,.feature,.settings-card,.expense-panel,.income-card,.category-card,.plan-card,.allocation-card,.summary-grid){
+  border-color:var(--hf-line);box-shadow:0 3px 10px #0000000d
+ }
+ html[data-finance-ui] .container{max-width:1200px}
+ html[data-finance-ui] .container :is(.header-top-row,.btn-icon-hdr,.header-controls button){border-radius:30px}
+ html[data-finance-ui] .container .summary-grid .stat-card .amount{font-size:clamp(1.35rem,2.5vw,2rem);font-weight:650;letter-spacing:-.035em}
+ html[data-finance-ui] .container :is(.settings-card,.finance-profile-card,.form-card,.expense-panel) h3{font-weight:640;letter-spacing:-.02em}
+ html[data-finance-ui] .container :is(input,select,textarea){accent-color:var(--accent-his);color-scheme:dark}
+ html[data-finance-ui] :is(.finance-guide-panel,.modal-content,.picker-card,.expense-dialog){border-radius:25px}
+ html[data-finance-ui] .container :is(.finance-entry-modal-footer,.finance-guide-top){border-color:var(--hf-line)}
+ html[data-finance-ui] body.finance-authenticated #financeNav{
+  border-radius:32px;box-shadow:0 8px 28px #0004,inset 0 1px #ffffff0a;padding:5px;border-color:var(--hf-line)
+ }
+ html[data-finance-ui] #financeNav button{border-radius:26px;color:var(--text-muted);font-weight:550;transition:background-color .18s,color .18s}
+ html[data-finance-ui] #financeNav button:is([aria-current],[aria-expanded=true]){color:var(--fn-ink);background:var(--fn-fill);font-weight:650}
+ html[data-finance-ui] #financeNav button svg{width:21px;height:21px}
+ @media(min-width:780px){
+  html[data-finance-ui] body.finance-authenticated #financeNav:not(.native){width:min(920px,calc(100% - 36px))}
+  html[data-finance-ui] #financeNav button{gap:6px;flex:1 1 auto;padding:0 10px}
+ }
+ @media(max-width:779px){
+  html[data-finance-ui] #financeNav:not(.native) button.secondary{min-height:44px}
+  html[data-finance-ui] #financeNav:not(.native) button:not(.secondary){min-height:54px}
+ }
+ /* Only the tool list scrolls. The heading stays reachable above the scroll port. */
+ html:has(#sideDrawer.open),body:has(#sideDrawer.open),html:has(#msPanel[open]){overflow:hidden;overscroll-behavior:none}
+ #drawerOverlay.active{background:#03040a80;touch-action:none}
+ #sideDrawer{
+  width:min(364px,96vw);left:0;top:0;height:100vh;height:100dvh;max-height:100dvh;
+  padding:max(10px,env(safe-area-inset-top)) 0 0 max(0px,env(safe-area-inset-left));gap:0;
+  border-radius:0 26px 26px 0;overflow:hidden;transform:translateX(-105%);visibility:hidden;
+  transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s .26s;box-shadow:8px 0 48px #0003
+ }
+ #sideDrawer.open{transform:none;visibility:visible;transition-delay:0s}
+ #sideDrawer .drawer-header{flex:none;padding:6px 14px 10px 22px;border-color:var(--hf-line)}
+ #sideDrawer .drawer-title{font-size:1.55rem;font-weight:680}
+ #sideDrawer .btn-close-drawer{border-radius:50%;color:var(--text);background:var(--hf-line);line-height:1}
+ #sideDrawer .drawer-nav{
+  flex:1 1 0%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;scrollbar-width:thin;
+  padding:14px 12px calc(24px + env(safe-area-inset-bottom));scroll-padding-block:12px;gap:3px
+ }
+ #sideDrawer .drawer-nav>*{flex:none}
+ #sideDrawer .tab-nav-hint{margin:0 10px 8px;font-size:.82rem}
+ #sideDrawer :is(.drawer-link,#msMenu){
+  display:flex;align-items:center;gap:12px;padding:11px 10px;min-height:49px;font:500 1rem/1.25 var(--hf-font);
+  border:0;background:transparent;color:var(--text);text-align:left;border-radius:14px;overflow-wrap:anywhere;cursor:pointer
+ }
+ #sideDrawer #msMenu{width:100%}
+ #sideDrawer .drawer-link.active{background:var(--hf-select);color:var(--accent-his);font-weight:650}
+ #sideDrawer .drawer-nav-row svg{color:var(--accent-his);flex:none;width:21px;height:21px}
+ #sideDrawer .drawer-tab-open{background:none;border:0;border-radius:50%;color:var(--text-muted);flex-basis:44px}
+ #sideDrawer .drawer-nav-row:has(:is(#navTodo,#navAllocation,#navProfiles)){border-top:1px solid var(--hf-line);padding-top:8px;margin-top:6px}
+ @media(hover:hover){#sideDrawer .drawer-nav button:hover{background:var(--hf-line)}}
+ #mainDashboardView #msHome{
+  width:100%;display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:16px;
+  background:var(--hf-material);border:1px solid var(--hf-line);border-radius:20px;color:var(--text);
+  font-size:1rem;text-align:left;cursor:pointer
+ }
+ #msHome svg{width:30px;height:30px;flex:none;color:var(--accent-his)}
+ #msHome:after{content:"";width:8px;height:8px;flex:none;margin-left:auto;border:solid var(--text-muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
+ #msHome small{display:block;color:var(--text-muted);font-size:.87rem;line-height:1.4;margin-top:4px}
+ #msHome #msHint:not([hidden]){color:var(--accent-his)}
+ #msHome span:has(#msHint:not([hidden])) .msSub{display:none}
+ html #msPanel{background:var(--bg);border:1px solid var(--hf-line);border-radius:28px;box-shadow:0 28px 100px #0006;max-height:92dvh;padding-bottom:env(safe-area-inset-bottom)}
+ html #msPanel header{background:var(--hf-material);padding:12px 18px}
+ html #msPanel section{margin:12px;border:0;border-radius:19px;padding:clamp(16px,3vw,24px);background:var(--card-bg)}
+ html #msPanel .msHero{background:linear-gradient(135deg,var(--hf-select),transparent),var(--card-bg)}
+ html #msPanel #msClose,html #msPanel #msCalendar{background:var(--hf-select);border:0;border-radius:24px}
+ html #msPanel :is(h3,#msCaption){font-size:1.12rem;line-height:1.25}
+ #msPanel :is(#msAfter,#msYear,#msResult,#msChart){font-variant-numeric:tabular-nums}
+ #msPanel #msList label{padding:10px 0;border-bottom:1px solid var(--hf-line)}
+ #msPanel #msChart{margin:16px 0 22px}
+ #msPanel #msChart .msRow{margin-top:16px;font-size:.88rem}
+ #msPanel #msChart .msBar{height:6px}
+ #msPanel .msSpend,#msPanel .msIncome{color:var(--accent-his);font-weight:600}
+ #msPanel .msIncome{color:var(--accent-hers)}
+ @media(max-width:520px){
+  html #msPanel{margin:auto 0 0;width:100%;max-width:100%;border-radius:26px 26px 0 0}
+  html #msPanel .msRow:has(label){align-items:stretch;flex-direction:column;gap:4px}
+  html #msPanel header{gap:8px}
+  html #msPanel section{margin:10px}
+ }
+ /* Authentication */
+ html[data-finance-ui] body:not(.finance-authenticated){padding:0}
+ html[data-finance-ui] body #financeAuthGate{
+  min-height:100vh;min-height:100dvh;padding:max(22px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  --field:#26272e;--segment:#373940;--link:#77bcff;--hair:rgba(235,235,245,.14)
+ }
+ html[data-finance-ui]:not(.ajd-amoled) body #financeAuthGate{
+  background:radial-gradient(ellipse 64% 55% at 50% 0%,#22325088,transparent),var(--bg)
+ }
+ #financeAuthGate .auth-card{max-width:438px;padding:clamp(20px,4vw,36px);border:1px solid var(--hair);border-radius:32px;margin:0;box-shadow:0 22px 70px #0002;background:var(--hf-material)}
+ #financeAuthGate .auth-logo{flex-direction:column;gap:15px;font-size:clamp(1.55rem,6vw,2rem);font-weight:700;letter-spacing:-.043em;text-align:center}
+ #financeAuthGate .auth-logo img{width:76px;height:76px;border-radius:19px;box-shadow:0 8px 22px #0002}
+ #financeAuthGate .auth-subtitle{text-align:center;font-size:.94rem;line-height:1.4;margin:8px auto 24px;max-width:32ch}
+ #financeAuthGate #authModeTabs{background:var(--field);border:none;border-radius:16px;gap:2px;padding:3px;margin:0 0 18px}
+ #financeAuthGate #authModeTabs button{border:none;background:none;font-size:.94rem;letter-spacing:-.01em;color:var(--text);font-weight:500}
+ #financeAuthGate #authModeTabs button.active{background:var(--segment);box-shadow:0 1px 5px #0002;font-weight:620}
+ #financeAuthGate .auth-panel{gap:14px}
+ #financeAuthGate .auth-panel label{color:var(--text);font-weight:550;font-size:.91rem;margin:0 0 7px 3px}
+ #financeAuthGate .auth-panel input{color-scheme:inherit;background:var(--field);min-height:50px;border:1px solid var(--hair);padding:12px 14px}
+ #financeAuthGate .auth-panel button.btn-add{min-height:50px;margin-top:5px;font-size:1.04rem}
+ #financeAuthGate .auth-links{justify-content:space-evenly;margin:0;gap:0 6px}
+ #financeAuthGate :is(.auth-link,.hf-access,#financeAuthInstallBtn,.authHelp summary){font-size:.87rem;font-weight:500;cursor:pointer;text-decoration:none;color:var(--link);min-height:44px}
+ #financeAuthGate .authTools{border-top:1px solid var(--hair);margin-top:10px;padding-top:9px;display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;gap:4px 12px}
+ #financeAuthGate .authTools button{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:5px;background:none;box-shadow:none;border:0;color:var(--text)}
+ #financeAuthGate .authTools svg{height:18px;width:18px}
+ #financeAuthGate #financeAuthInstallSection{padding:0;margin:0;border:0;background:none}
+ #financeAuthGate .authHelp{text-align:center;font-size:.85rem;line-height:1.5;color:var(--text-muted)}
+ #financeAuthGate .authHelp summary{color:var(--text-muted);line-height:44px}
+ #financeAuthGate .authHelp p{text-align:left;margin:0 0 10px;color:inherit}
+ #financeAuthGate #financeAuthInstallStatus{line-height:1.45;text-align:center;color:var(--text-muted);margin:8px 0}
+ #financeAuthGate #financeAuthInstallStatus[hidden]{display:none}
+ @media(prefers-color-scheme:light){
+  html[data-finance-ui]:not(.ajd-amoled) body #financeAuthGate{
+   color-scheme:light;--text:#1d1d1f;--text-muted:#595961;--card-bg:white;--field:#f2f2f7;--segment:white;
+   --hair:#10112414;--link:#0061c6;--accent-his:var(--link);color:var(--text);
+   background:radial-gradient(ellipse 75% 65% at 50% 0%,#dfeaff,transparent),#f5f5f7
+  }
+  #financeAuthGate #financeAuthMessage:not(.error){background:var(--field);color:var(--text)}
+  html:not(.ajd-amoled) #financeAuthGate .auth-card{background:white;box-shadow:0 20px 64px #26385612}
+  html.ajd-glass-on:not(.ajd-amoled) #financeAuthGate .auth-card{background:#ffffffc9}
+ }
+ @media(max-width:480px){
+  html[data-finance-ui] body #financeAuthGate .auth-card{background:transparent;box-shadow:none;border:0;padding:10px 4px}
+  #financeAuthGate .auth-logo img{width:68px;height:68px}
+  #financeAuthGate .auth-panel{gap:12px}
+ }
+ @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  html[data-finance-ui] body #financeAuthGate .auth-card{background:var(--card-bg);backdrop-filter:none}
+  html #sideDrawer,html #msPanel header{background:var(--card-bg)!important;backdrop-filter:none!important}
+ }
+ @media(prefers-reduced-motion:reduce){html #sideDrawer{transition:none!important}}
+}
+</style>
 </body>
 </html>
 
