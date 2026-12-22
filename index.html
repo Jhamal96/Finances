@@ -1958,7 +1958,8 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
     <div class="drawer-nav">
         <p class="tab-nav-hint">Choose a page, or use ↗ to open it in its own browser tab.</p>
         <div class="drawer-nav-row"><button class="drawer-link active" id="navDashboard" onclick="switchMainPage('dashboard')">📊 Household Dashboard</button><button class="drawer-tab-open" onclick="openFinanceTab('dashboard')" title="Open Dashboard in a new tab" aria-label="Open Dashboard in a new tab">↗</button></div>
-        <div class="drawer-nav-row"><button class="drawer-link" id="navAllocation" onclick="switchMainPage('allocation')">💰 Money Allocation</button><button class="drawer-tab-open" onclick="openFinanceTab('allocation')" title="Open Allocation in a new tab" aria-label="Open Allocation in a new tab">↗</button></div>
+        <div class="drawer-nav-row"><button class="btn-add" style="grid-column:1/-1" type="button" id="msMenu">Money Strategy &amp; Insights</button></div>
+<div class="drawer-nav-row"><button class="drawer-link" id="navAllocation" onclick="switchMainPage('allocation')">💰 Money Allocation</button><button class="drawer-tab-open" onclick="openFinanceTab('allocation')" title="Open Allocation in a new tab" aria-label="Open Allocation in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navEsso" onclick="switchMainPage('esso')">📅 ESSO Due Date</button><button class="drawer-tab-open" onclick="openFinanceTab('esso')" title="Open ESSO in a new tab" aria-label="Open ESSO in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navPaymentPlan" onclick="switchMainPage('paymentPlan')">💳 Payment Plans</button><button class="drawer-tab-open" onclick="openFinanceTab('paymentPlan')" title="Open Payment Plans in a new tab" aria-label="Open Payment Plans in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navPayFour" onclick="switchMainPage('payFour')">🛍️ Pay in 4 Tracker</button><button class="drawer-tab-open" onclick="openFinanceTab('payFour')" title="Open Pay in 4 in a new tab" aria-label="Open Pay in 4 in a new tab">↗</button></div>
@@ -2732,6 +2733,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
     </section>
     <!-- MAIN PAGE 1: Household Dashboard View -->
     <div id="mainDashboardView">
+<div class="finance-calendar-shortcut"><button type="button" class="btn-add" id="msHome">Money Strategy &amp; Insights</button><span id="msHint" hidden>Daily review · Check upcoming payments and spending</span></div>
         <div class="finance-calendar-shortcut"><button type="button" class="btn-add" onclick="switchMainPage('calendar')">📅 View Bills Calendar</button><span>See due dates, upcoming payments, and overdue bills in one place.</span></div>
         <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:12px;">Recurring entries roll over after cloud sync. Previous months stay intact.</p>
         <!-- Date & Month Indicator Bar -->
@@ -8525,7 +8527,7 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
     }
     const financeAuthRedirect = () => location.origin+location.pathname;
     function setFinanceAuthAccount(user) {
-        financeAuthUser=user;
+        document.getElementById('msPanel')?.close();financeAuthUser=user;
         FINANCE_STORAGE_KEY='household_finance_global_v1_u_'+user.id;
         FINANCE_CONFIRMED_KEY='finance_last_confirmed_global_v1_u_'+user.id;
         financeAlertCacheKey='finance_reminder_delivery_v2_'+user.id;
@@ -9149,6 +9151,171 @@ html[data-finance-ui].ajd-amoled{--bg:#000;--card-bg:#090d16}
  if(bridge) new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","class","hidden"]});
  new ResizeObserver(()=>document.documentElement.style.setProperty('--fn-height',nav.offsetHeight+'px')).observe(nav);
  sync();
+})();
+</script>
+
+<style>
+#msPanel{backdrop-filter:blur(32px);margin:auto;width:min(740px,96vw);max-height:90dvh;color:var(--text);background:var(--card-bg);border:1px solid var(--card-border);border-radius:24px;padding:0;overscroll-behavior:contain;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+#msPanel::backdrop{background:#06122b88;backdrop-filter:blur(6px)}
+#msPanel header{flex-direction:row;margin:0;position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--card-bg);backdrop-filter:blur(30px);z-index:2;border-bottom:1px solid var(--card-border)}
+#msPanel h2{font-size:1.1rem;margin:0}
+#msPanel section{padding:18px;border-bottom:1px solid var(--card-border)}
+#msPanel p,#msPanel small{color:var(--text-muted);margin:6px 0;display:block}
+#msPanel .msRow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0}
+#msPanel .msRow>*{min-width:0}
+#msPanel label{flex:1;color:inherit;font-size:.87rem}
+#msPanel :is(input:not([type=checkbox]),select,button){display:block;width:100%;background:var(--bg);border:1px solid var(--card-border);border-radius:12px;color:inherit;padding:9px;min-height:44px;font-size:16px;margin:4px 0}
+#msPanel button{width:auto;cursor:pointer;color:var(--fn-ink);font-weight:600;padding-inline:16px}
+#msPanel input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-right:8px}
+#msPanel summary{cursor:pointer;font-weight:650;padding:9px 0}
+#msPanel output{display:block;font-size:clamp(24px,5vw,34px);letter-spacing:-.035em;font-weight:700;font-variant-numeric:tabular-nums}
+#msPanel .msHero{background:var(--fn-fill)}
+#msPanel .msBar{height:5px;border-radius:5px;background:var(--fn-ink);margin:4px 0}
+#msPanel .msBar+div{background:var(--accent-hers)}
+#msPanel [hidden]{display:none!important}
+</style>
+<dialog id="msPanel" aria-labelledby="msTitle">
+<header><h2 id="msTitle">Money Strategy &amp; Insights</h2><button id="msClose">Done</button></header>
+<section class="msHero">
+<strong id="msCaption">30-day spending estimate</strong><output id="msResult" aria-live="polite"></output>
+<p id="msSummary"></p>
+<div class="msRow"><label>Available balance ($)<input type="number" step=".01" min="0" inputmode="decimal" placeholder="Enter balance" id="msCash"></label>
+<label>Other reserves ($)<input type="number" min="0" step=".01" placeholder="0" inputmode="decimal" id="msReserve"></label></div>
+<small>Use funds already available. Reserve money for commitments outside this list, including separate payment plans, private debts and bills that haven’t rolled over. Future income is excluded.</small>
+<small id="msScope"></small>
+</section>
+<section><h3>Payments to cover</h3><p id="msRisk"></p>
+<details id="msDetails"><summary id="msDue"></summary><small>Uncheck duplicate entries for this estimate only. Paid items are already excluded.</small><div id="msList"></div></details>
+<button id="msCalendar">Open bills calendar</button></section>
+<section><h3>Try a purchase</h3>
+<label>Purchase price ($)<input id="msBuy" type="number" min="0" step=".01" inputmode="decimal" placeholder="0"></label>
+<strong id="msAfter" aria-live="polite"></strong><small>These amounts clear when you close this window. No payments or records change.</small></section>
+<section><h3>Spending review</h3>
+<div class="msRow"><label>Week starts<select id="msStart"></select></label><label>History<select id="msPeriod"><option value="6">6 months</option><option value="12">12 months</option></select></label></div>
+<p id="msWeek"></p><strong id="msYear"></strong>
+<small>Monthly expenses / recorded paychecks · A dash means no entries.</small>
+<div id="msChart"></div>
+<label><input id="msDaily" type="checkbox">Show a daily review reminder on Home</label><small>Review preferences stay in this browser for your account.</small></section>
+</dialog>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.getElementById('ms'+s), panel=$('Panel');
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
+const date=d=>financeCalendarLocalDate(d), shift=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return date(d)};
+const list=x=>Array.isArray(x)?x:[];
+const total=rows=>rows.reduce((a,b)=>a+b.value,0);
+const display=rows=>rows.length?money(total(rows)):'—';
+const auth=()=>document.body.classList.contains('finance-authenticated')&&!!financeAuthUser?.id;
+const pref=()=> 'strategy-review-v2:'+financeAuthUser.id;
+function read(){try{return JSON.parse(localStorage.getItem(pref()))||{}}catch{return {}}}
+function reminder(){
+ $('Hint').hidden=!auth()||read().daily===false||read().seen===date(new Date());
+}
+function clearReport(){
+ for(const id of ['Cash','Reserve','Buy'])$(id).value='';
+ for(const id of ['Result','Scope','Risk','Summary','After','Week','Year','Chart','List','Due'])$(id).replaceChildren();
+ $('Details').open=false;
+ panel.oninput=null;panel.onchange=null;
+}
+function reset(){if(panel.open)panel.close();clearReport();$('Hint').hidden=true}
+$('Close').onclick=()=>panel.close();
+panel.onclose=()=>{if(!panel.open)clearReport()};
+$('Calendar').onclick=()=>{panel.close();switchMainPage('calendar')};
+new MutationObserver(()=>{if(!auth())reset();else reminder()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+window.addEventListener('storage',e=>{if(panel.open&&(!e.key||e.key===FINANCE_STORAGE_KEY||e.key===financeProfileKey()))reset()});
+window.addEventListener('pagehide',reset);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reminder()});
+'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ').forEach((s,i)=>$('Start').add(new Option(s,String(i))));
+function open(){
+ if(!auth())return;
+ closeDrawer();clearReport();
+ const account=financeAuthUser.id, now=date(new Date()), end=shift(now,30);
+ let data;
+ try{const raw=JSON.parse(localStorage.getItem(FINANCE_STORAGE_KEY));if(raw)data=financeShowProfile(raw)}catch{}
+ if(!data){alert('No local snapshot available. Refresh from cloud and try again.');return}
+ const rows=[],expenses=[],pay=[],ids=new Set(),matches=new Map();
+ let missing=0;
+ function add(kind,x,name,value,paid,id){
+  if(paid)return;
+  const day=String(x.dueDate||'').slice(0,10);
+  if(!/^\d{4}-\d\d-\d\d$/.test(day)||date(new Date(day+'T12:00:00'))!==day||!Number.isSafeInteger(value)||value<0){missing++;return}
+  const key=JSON.stringify([kind,id,day]);
+  if(id!=null&&ids.has(key))return;
+  ids.add(key);
+  const row={day,kind,name:String(name||kind),value,include:true};
+  const k=day+'|'+value,other=matches.get(k);
+  if(other){other.check=row.check=true}
+  matches.set(k,row);rows.push(row);
+ }
+ function activity(target,x,value){
+  const day=String(x.date||'').slice(0,10);
+  if(/^\d{4}-\d\d-\d\d$/.test(day)&&day<=now&&Number.isSafeInteger(value))target.push({day,value});
+ }
+ for(const m of Object.values(data.months||{}))for(const owner of ['his','her']){
+  for(const x of list(m?.[owner]))add(owner==='his'?'His':'Hers',x,x.name,Math.round(x.amount*100),x.isPaid,x.id);
+  for(const x of list(m?.[owner+'Pay']))activity(pay,x,Math.round(x.amount*100));
+ }
+ for(const x of list(data.esso))add('ESSO',x,x.name,Math.round(x.amount*100),x.isPaid,x.id);
+ list(data.payFourPlans).forEach((p,i)=>list(p.installments).forEach((x,j)=>add('Pay in 4',x,[p.store,p.provider].filter(Boolean).join(' · '),Number(x.amountCents),x.paid,[p.id??i,j])));
+ for(const x of list(data.monthlyExpenses))activity(expenses,x,Number(x.amountCents));
+ const due=rows.filter(x=>x.day<=end).sort((a,b)=>a.day.localeCompare(b.day));
+ $('Scope').textContent='Local snapshot · Household bills and ESSO · Pay in 4 profile: '+data.financeProfiles[financeActiveProfile(data)].name+' · Through '+end+'.';
+ $('Due').textContent='Review '+due.length+' unpaid entries';
+ $('Details').open=due.some(x=>x.check);
+ for(const x of due){
+  const label=document.createElement('label'),box=document.createElement('input'),note=document.createElement('small');
+  label.style.display='block';box.type='checkbox';box.checked=true;
+  box.oninput=()=>x.include=box.checked;
+  note.textContent=x.kind+' · '+x.day+(x.day<now?' · Overdue':'')+(x.check?' · Check for duplicate':'');
+  label.append(box,x.name+' · '+money(x.value),note);$('List').append(label);
+ }
+ function calculate(){
+  const selected=due.filter(x=>x.include),late=selected.filter(x=>x.day<now),owed=total(selected);
+  $('Risk').textContent=late.length+' overdue ('+money(total(late))+') · '+money(owed-total(late))+' due today through '+end+' · '+money(total(rows.filter(x=>x.kind==='Pay in 4'&&x.include)))+' Pay in 4 outstanding across all dates.'+(missing?' '+missing+' incomplete entries. Check your trackers.':'');
+  $('Summary').textContent=money(owed)+' in selected payments, plus your reserve.';
+  $('Caption').textContent='30-day spending estimate';$('After').textContent='';
+  if(missing){$('Result').textContent='Review incomplete entries';return}
+  if(['Cash','Reserve','Buy'].some(k=>!$(k).validity.valid||Number($(k).value)>1e12)){$('Result').textContent='Check dollar amounts';return}
+  if(!$('Cash').value){$('Result').textContent='Enter a balance';return}
+  const amount=k=>Math.round(Number($(k).value)*100);
+  const left=amount('Cash')-amount('Reserve')-owed;
+  $('Caption').textContent=left<0?'Projected shortfall':'Estimated left after payments';
+  $('Result').textContent=money(Math.abs(left));
+  const after=left-amount('Buy');
+  if($('Buy').value)$('After').textContent=money(Math.abs(after))+(after<0?' short after purchase':' left after purchase');
+ }
+ const prefs=read();
+ $('Daily').checked=prefs.daily!==false;$('Start').value=String(prefs.start??6);$('Period').value=prefs.period||'6';
+ function review(){
+  const d=new Date(now+'T12:00:00'),start=shift(now,-((d.getDay()-Number($('Start').value)+7)%7));
+  const prev=shift(start,-7);
+  $('Week').textContent='Since '+start+' • '+display(expenses.filter(x=>x.day>=start))+' spent. Prior full week • '+display(expenses.filter(x=>x.day>=prev&&x.day<start))+'.';
+  const year=x=>x.day.startsWith(now.slice(0,4));
+  $('Year').textContent='Year to date · '+display(expenses.filter(year))+' expenses / '+display(pay.filter(year))+' paychecks';
+  const trend=[];
+  d.setDate(1);
+  for(let i=0;i<Number($('Period').value);i++){
+   const month=date(d).slice(0,7),test=x=>x.day.startsWith(month);
+   trend.push([month,expenses.filter(test),pay.filter(test)]);d.setMonth(d.getMonth()-1);
+  }
+  const max=Math.max(1,...trend.flatMap(([,a,b])=>[total(a),total(b)]));
+  $('Chart').replaceChildren();
+  for(const [m,a,b] of trend){
+   const line=document.createElement('div');line.className='msRow';
+   for(const text of [m,display(a)+' / '+display(b)]){const span=document.createElement('span');span.textContent=text;line.append(span)}
+   const bars=document.createElement('div');
+   for(const group of [a,b]){const bar=document.createElement('div');bar.className='msBar';bar.style.width=Math.max(0,100*total(group)/max)+'%';bars.append(bar)}
+   $('Chart').append(line,bars);
+  }
+  try{localStorage.setItem(pref(),JSON.stringify({daily:$('Daily').checked,start:$('Start').value,period:$('Period').value,seen:now}))}catch{}
+  reminder();
+ }
+ panel.oninput=()=>{if(!auth()||financeAuthUser.id!==account)return reset();calculate()};
+ panel.onchange=e=>{if(auth()&&financeAuthUser.id===account&&[$('Start'),$('Daily'),$('Period')].includes(e.target))review()};
+ calculate();review();panel.showModal();panel.scrollTop=0;
+}
+$('Home').onclick=$('Menu').onclick=open;
 })();
 </script>
 
