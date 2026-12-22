@@ -1,0 +1,28 @@
+name: Finance background push development checks
+on:
+  push:
+    branches: [dev/finance-closed-app-push]
+  pull_request:
+    paths: ['public/push-test.html','public/finance-push-test.js','supabase/functions/finance-background-push/**','supabase/migrations/*finance_background_push_trial.sql','tests/background-push.test.mjs','.github/workflows/background-push-checks.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node tests/background-push.test.mjs
+          node --check public/finance-push-test.js
+          node tests/payfour.test.cjs
+          node tests/strategy.test.cjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/finance-background-push/index.ts

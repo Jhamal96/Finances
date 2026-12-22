@@ -1,3 +1,8 @@
 # Finance username-login is invoked from the public website before a user has a JWT.
 [functions.finance-username-login]
 verify_jwt = false
+
+# The function validates Finance user JWTs itself; scheduled test requests
+# require a dedicated high-entropy secret, never a public client key.
+[functions.finance-background-push]
+verify_jwt = false
