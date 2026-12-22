@@ -1,6 +1,5 @@
--- MANUAL activation after reviewing the trial and provisioning the exact
--- FINANCE_WEB_PUSH_CRON_SECRET in Edge Function secrets and a matching Vault
--- secret named finance_web_push_cron_secret. Never place its value in this file.
+-- MANUAL activation after reviewing the trial and applying the Vault migration.
+-- The dedicated scheduler secret is generated inside Vault. Never place its value in this file.
 -- This job dispatches explicit, short-lived generic tests only. No bill digest.
 do $$
 begin

@@ -4,14 +4,11 @@ import { validDeviceId, validSubscription, eligibleTest } from './validation.mjs
 
 const trustedOrigins = new Set(['https://finance.ajdapp.org','https://finances.jhamal16.workers.dev']);
 const table = 'finance_web_push_devices';
-const publicKey = Deno.env.get('FINANCE_WEB_PUSH_PUBLIC_KEY') || '';
-const privateKey = Deno.env.get('FINANCE_WEB_PUSH_PRIVATE_KEY') || '';
 const subject = Deno.env.get('FINANCE_WEB_PUSH_SUBJECT') || 'https://finance.ajdapp.org';
-const cronSecret = Deno.env.get('FINANCE_WEB_PUSH_CRON_SECRET') || '';
 const project = Deno.env.get('SUPABASE_URL') || '';
 const anon = Deno.env.get('SUPABASE_ANON_KEY') || '';
 const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-const configured = !!(project && anon && service && publicKey && privateKey && cronSecret.length>=32);
+const configured = !!(project && anon && service);
 const headers = (origin:string) => ({
   'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',
   ...(trustedOrigins.has(origin)?{'Access-Control-Allow-Origin':origin,
@@ -36,7 +33,12 @@ Deno.serve(async req=>{
  const admin=createClient(project,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const now=new Date(),nowIso=now.toISOString();
  if(body.action==='dispatch'){
-  if(origin||!await sameSecret(req.headers.get('x-finance-push-cron')||'',cronSecret))return reply(origin,403,{error:'Not authorized.'});
+  const supplied=req.headers.get('x-finance-push-cron')||'';
+  if(origin||supplied.length<32)return reply(origin,403,{error:'Not authorized.'});
+  const {data:config,error:configError}=await admin.rpc('finance_push_runtime_config');
+  if(configError||!config?.cronSecret||!await sameSecret(supplied,config.cronSecret))return reply(origin,403,{error:'Not authorized.'});
+  if(!config.publicKey||!config.privateKey)return reply(origin,200,{ok:true,sent:0});
+  const {publicKey,privateKey}=config;
   // Trial dispatch only: an explicitly requested test expires after a short window.
   // Never read financial data or send billing reminders until canonical membership
   // revalidation is implemented and reviewed for the production household.
@@ -46,6 +48,12 @@ Deno.serve(async req=>{
   let sent=0;
   for(const row of data||[]){
    if(!eligibleTest(row,now.getTime()))continue;
+   const {data:active,error:memberError}=await admin.rpc('finance_push_member_active',{p_user:row.user_id});
+   if(memberError)continue;
+   if(active!==true){
+    await admin.from(table).update({enabled:false,test_due_at:null,test_status:'canceled'}).eq('user_id',row.user_id).eq('device_id',row.device_id).eq('test_status','queued').eq('test_due_at',row.test_due_at);
+    continue;
+   }
    // Claim exactly once, including the opt-out condition. Never return subscription secrets.
    const {data:claimed,error:claimError}=await admin.from(table).update({test_status:'sending',test_due_at:null}).eq('user_id',row.user_id).eq('device_id',row.device_id).eq('enabled',true).eq('test_status','queued').eq('test_due_at',row.test_due_at).select('device_id').maybeSingle();
    if(claimError||!claimed)continue;
@@ -73,7 +81,17 @@ Deno.serve(async req=>{
  if(memberError||member!==true)return reply(origin,403,{error:'Registered Finance account required.'});
  if(!validDeviceId(body.deviceId))return reply(origin,400,{error:'Invalid device identifier.'});
  const deviceId=body.deviceId;
- if(body.action==='config')return reply(origin,200,{publicKey});
+ if(body.action==='config'){
+  const first=await admin.rpc('finance_push_runtime_config');
+  if(first.error||!first.data?.cronSecret)return reply(origin,503,{error:'Secure push setup is not available.'});
+  if(first.data.publicKey&&first.data.privateKey)return reply(origin,200,{publicKey:first.data.publicKey});
+  // Generate only server-side on explicit request. Vault serializes first-write;
+  // never overwrite an existing pair or return any private material.
+  const keys=webpush.generateVAPIDKeys();
+  const {data:config,error}=await admin.rpc('finance_push_initialize_vapid',{p_public:keys.publicKey,p_private:keys.privateKey});
+  if(error||!config?.publicKey)return reply(origin,503,{error:'Could not initialize Web Push.'});
+  return reply(origin,200,{publicKey:config.publicKey});
+ }
  if(body.action==='register'){
   const sub=body.subscription;
   if(!validSubscription(sub))return reply(origin,400,{error:'This browser push service is unsupported.'});
