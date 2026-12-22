@@ -6,11 +6,12 @@ const nodes={},db=new Map(),events={};
 let signed=true,observe;
 function element(){return {style:{},value:'',validity:{valid:true},children:[],add(){},append(...args){this.children.push(...args)},replaceChildren(){this.children=[];this.textContent=''},showModal(){this.open=true},close(){this.open=false;this.onclose()}}}
 for(const [,id] of html.matchAll(/id="ms(\w+)"/g))nodes[id]=element();
-const ctx={financeAuthUser:{id:'sample'},closeDrawer(){},FINANCE_STORAGE_KEY:'sample',financeProfileKey:()=> 'key',financeShowProfile:d=>d,financeActiveProfile:()=> 'default',
+const ctx={financeAuthUser:{id:'sample'},closeDrawer(){},FINANCE_STORAGE_KEY:'sample',financeProfileKey:()=> 'key',financeShowProfile:d=>{const active=ctx.financeActiveProfile(d);if(d.financeProfiles[active].payFourPlans)d.payFourPlans=d.financeProfiles[active].payFourPlans;return d},financeActiveProfile:d=>Object.hasOwn(d.financeProfiles,db.get('key')||'default')?(db.get('key')||'default'):'default',
  financeCalendarLocalDate:d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),
  localStorage:{getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)},
  document:{body:{classList:{contains:()=>signed}},getElementById:id=>nodes[id.slice(2)],createElement:element,addEventListener(){}},
  window:{addEventListener:(k,v)=>events[k]=v},Option:class{},MutationObserver:class{constructor(fn){observe=fn}observe(){}}};
+vm.runInNewContext(html.slice(html.indexOf('    function p4OwnedRows('),html.indexOf('    function p4Rows(')),ctx);
 vm.runInNewContext(js,ctx);
 const today=new Date(),day=n=>{let d=new Date(today);d.setDate(d.getDate()+n);return ctx.financeCalendarLocalDate(d)};
 const x={name:'<b>Rent</b>',dueDate:day(0),amount:500,id:1};
@@ -30,4 +31,29 @@ signed=false;observe();assert.equal(Panel.open,false);assert.equal(List.children
 Home.onclick();assert.equal(Panel.open,false);
 signed=true;fixture.esso[0].dueDate='bad';db.set('sample',JSON.stringify(fixture));Home.onclick();assert.match(Result.textContent,/incomplete/);
 events.storage({key:'sample'});assert.equal(Panel.open,false);
-console.log('Strategy checks passed');
+// Synthetic cross-profile scenario. Each opted-in installment is counted once.
+const installment=(amountCents,paid=false)=>({dueDate:day(6),amountCents,paid});
+const p=(id,owner,includeCombined,installments)=>({id,owner,includeCombined,installments,store:id});
+const other={months:{},esso:[],monthlyExpenses:[],financeProfiles:{
+ default:{name:'Default',payFourPlans:[]},
+ hers:{name:'Hers',payFourPlans:[p('hers','her',true,[installment(5000),installment(2000,true)])]},
+ his:{name:'His',payFourPlans:[p('his','his',false,[installment(6000)])]}
+}};
+const scope=nodes.PayFourScope;
+const openFixture=()=>{db.set('sample',JSON.stringify(other));Home.onclick();Cash.value='200';Buy.value='175';Panel.oninput();};
+openFixture();assert.equal(scope.value,'selected');assert.match(After.textContent,/25.00 left/);
+scope.value='combined';Panel.onchange({target:scope});assert.match(After.textContent,/25.00 short/);
+assert.match(nodes.Scope.textContent,/Combined.*opted-in/);assert.equal(List.children.length,1);assert.equal(Cash.value,'200');assert.equal(Buy.value,'175');
+scope.value='selected';Panel.oninput();assert.match(After.textContent,/25.00 left/);
+scope.value='combined';Panel.oninput();assert.equal(List.children.length,1);
+const combinedBox=List.children[0].children[0];combinedBox.checked=false;combinedBox.oninput();Panel.oninput();assert.match(After.textContent,/25.00 left/);
+scope.value='selected';Panel.oninput();scope.value='combined';Panel.oninput();assert.equal(List.children[0].children[0].checked,false);
+Panel.close();db.set('key','hers');openFixture();assert.match(nodes.Scope.textContent,/Selected Profile — Hers/);assert.match(After.textContent,/25.00 short/);
+scope.value='combined';Panel.oninput();assert.equal(List.children.length,1);assert.match(After.textContent,/25.00 short/);Panel.close();
+other.financeProfiles.his.payFourPlans.push(p('hers','combined',false,[installment(1000)]));openFixture();scope.value='combined';Panel.oninput();assert.equal(List.children.length,2);assert.match(After.textContent,/35.00 short/);Panel.close();
+other.financeProfiles.hers.payFourPlans[0].includeCombined=false;openFixture();scope.value='combined';Panel.oninput();assert.equal(List.children.length,1);assert.match(After.textContent,/15.00 left/);Panel.close();
+other.financeProfiles.hers.payFourPlans[0].includeCombined=true;other.financeProfiles.hers.payFourPlans[0].installments[0].paid=true;openFixture();scope.value='combined';Panel.oninput();assert.equal(List.children.length,1);assert.match(After.textContent,/15.00 left/);Panel.close();
+db.set('key','shared|other|one');openFixture();assert.equal(scope.disabled,true);assert.match(nodes.Scope.textContent,/shared tracker is selected/);scope.value='combined';Panel.oninput();assert.equal(List.children.length,0);assert.match(After.textContent,/25.00 left/);Panel.close();
+assert.equal(db.get('sample'),JSON.stringify(other));assert.equal(candidatesForOwn(),1);
+function candidatesForOwn(){return ctx.p4OwnedRows(ctx.financeShowProfile(JSON.parse(db.get('sample'))),true).filter(x=>x.p.owner==='combined').length}
+console.log('Strategy checks passed: selected/combined amounts, opt-in, paid exclusion, no double counting, scope reset, shared boundary and no financial data changes');
