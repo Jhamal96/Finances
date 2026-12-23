@@ -44,6 +44,7 @@ with sync_playwright() as p:
  assert a.evaluate("JSON.parse(localStorage.mock).essoPlans[0].totalCents===125010")
  start()
  assert 'Joint checking' in a.inner_text('#epList')
+ a.locator('#epDestinations summary').first.click()
  assert a.inner_text('#essoTotalAmount')=='$0.00'
  for w in (1280,390,320):
   a.set_viewport_size({'width':w,'height':844})
@@ -59,11 +60,29 @@ with sync_playwright() as p:
  a.click('#epNew')
  a.fill('#epName','January')
  a.fill('#epTotal','700')
+ a.click('#epAdd')
+ a.fill('.epAmount','150.25')
+ a.fill('.epPurpose','Trip')
+ a.select_option('.epOwner','his')
+ a.fill('.epWhere',' savings ')
  a.click('#epSave')
  a.wait_for_function("ep('Status').textContent==='Plan saved.'")
  assert a.locator('#epList article').count()==2
+ assert '$1,950.10' in a.inner_text('#epAmounts')
+ assert '$899.85' in a.inner_text('#epAmounts')
+ assert a.locator('#epDestinations details').count()==2
+ first=a.locator('#epDestinations summary').first
+ assert '$550.25' in first.inner_text()
+ first.click()
+ assert 'His · January' in a.inner_text('#epDestinations')
+ assert 'Hers · December payout' in a.inner_text('#epDestinations')
+ a.select_option('#epScope',label='January')
+ assert '$549.75' in a.inner_text('#epAmounts')
+ assert a.locator('#epDestinations details').count()==1
  a.locator('.epDelete').first.click()
  a.wait_for_function("ep('Status').textContent==='Plan deleted.'")
  assert a.locator('#epList article').count()==1
+ assert '$350.10' in a.inner_text('#epAmounts')
+ assert '$400.00' in a.inner_text('#epDestinations')
  assert not errors,errors
  print('ESSO passed')
