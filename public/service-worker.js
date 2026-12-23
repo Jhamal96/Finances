@@ -1,7 +1,7 @@
 /* Household Finance PWA: service worker for app shell and real Web Push reception.
    Background reminders require a separately configured web-push sender.
 */
-const CACHE_NAME = 'household-finance-pwa-v33-household-overview';
+const CACHE_NAME = 'household-finance-pwa-v34-esso-plans';
 const APP_HOME = new URL('index.html', self.registration.scope).toString();
 
 self.addEventListener('install', event => {
