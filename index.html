@@ -1633,6 +1633,97 @@ html[data-finance-ui]{
 </style>
 </head>
 <body>
+      <dialog id="financeExpenseDialog" class="expense-dialog finance-guide-panel" aria-modal="true" aria-labelledby="expenseFormTitle"
+              oncancel="event.preventDefault();financeCloseExpenseDialog()" onkeydown="financeExpenseDialogKeydown(event)">
+        <div class="finance-guide-top expense-dialog-heading">
+          <div>
+            
+            <h2 id="expenseFormTitle" tabindex="-1" autofocus>Add expense</h2>
+            <p id="expensePeriod"></p>
+          </div>
+          <button class="expense-dialog-close" id="financeExpenseDialogClose" type="button" onclick="financeCloseExpenseDialog()" aria-label="Close expense form">×</button>
+        </div>
+        <div class="finance-guide-scroll">
+        <form id="expenseForm" class="expense-form" onsubmit="financeSaveExpense(event)">
+          <input id="expenseEditId" type="hidden">
+          <div class="expense-field"><label for="expenseDescription">What was purchased? *</label>
+            <input id="expenseDescription" type="text" placeholder="e.g. Weekly groceries" maxlength="130" required></div>
+          <div class="expense-field"><label for="expenseAmount">Amount ($) *</label>
+            <input id="expenseAmount" inputmode="decimal" type="number" min="0.01" max="9999999" step="0.01" placeholder="0.00" oninput="financeUpdateSplitRemainder()" required></div>
+          <div class="expense-field"><label for="expenseDate">Purchase date *</label>
+            <input id="expenseDate" type="date" required></div>
+          <div class="expense-field"><label for="expenseOwner">Who spent it? *</label>
+            <select id="expenseOwner" required>
+              <option value="his">His</option><option value="her">Hers</option><option value="together">Together (Joint)</option>
+            </select></div>
+          <div class="expense-field"><label for="expenseCategory">Category *</label>
+            <select id="expenseCategory" onchange="financeToggleCustomExpenseCategory()" required></select></div>
+          <div class="expense-field expense-full">
+            <label>How was this purchase paid?</label>
+            <div class="expense-form-actions" role="group" aria-label="Single or split payment">
+              <button type="button" id="expensePaySingleBtn" class="btn-secondary expense-pay-mode active" aria-pressed="true" onclick="financeSetExpensePaymentMode('single')">Single payment</button>
+              <button type="button" id="expensePaySplitBtn" class="btn-secondary expense-pay-mode" aria-pressed="false" onclick="financeSetExpensePaymentMode('split')">Split payment</button>
+            </div>
+            
+          </div>
+          <div class="expense-field expense-full" id="expenseSingleMethodWrap"><label for="expensePaymentSource">Payment Method *</label>
+            <div class="expense-payment-source-actions">
+              <select id="expensePaymentSource" required aria-label="Payment method used"></select>
+              <button type="button" class="btn-secondary" id="financeOpenPaymentMethodsButton" onclick="financeOpenPaymentSources()">Manage methods</button>
+            </div>
+            
+          </div>
+
+          <div class="expense-field expense-full" id="expenseSplitSection" hidden>
+            <div class="expense-payment-split-grid">
+              <div class="expense-field"><label for="expenseSplitCardMethod">Card / payment source</label>
+                <select id="expenseSplitCardMethod" aria-label="Card or digital payment source"></select></div>
+              <div class="expense-field"><label for="expenseSplitCardAmount">Card portion ($)</label>
+                <input id="expenseSplitCardAmount" type="number" min="0.01" step="0.01" max="9999999" placeholder="0.00" oninput="financeUpdateSplitRemainder()"></div>
+              <div class="expense-field"><label for="expenseSplitCashMethod">Cash / second source</label>
+                <select id="expenseSplitCashMethod" aria-label="Cash or second source"></select></div>
+              <div class="expense-field"><label for="expenseSplitCashAmount">Cash portion ($)</label>
+                <input id="expenseSplitCashAmount" type="number" min="0.01" step="0.01" max="9999999" placeholder="0.00" oninput="financeUpdateSplitRemainder()"></div>
+            </div>
+            <div class="expense-form-actions"><button type="button" class="btn-secondary" id="financeOpenSplitPaymentMethodsButton" onclick="financeOpenPaymentSources()">Manage methods</button></div>
+            <p class="expense-split-check" id="expenseSplitCheck" role="status" aria-live="polite">The two portions must add up to the purchase total.</p>
+          </div>
+          <div class="expense-field" id="expenseCustomCategoryWrap" hidden><label for="expenseCustomCategory">Custom category *</label>
+            <input id="expenseCustomCategory" maxlength="45" placeholder="e.g. School expenses"></div>
+          <div class="expense-field expense-full"><label for="expenseNote">Optional note</label>
+            <textarea id="expenseNote" rows="2" maxlength="400" placeholder="Store, receipt details or what the expense was for"></textarea></div>
+          <div class="expense-field expense-full">
+            <label>Receipts (optional)</label>
+            <div class="expense-form-actions"><button type="button" class="btn-secondary" onclick="document.getElementById('financeExpenseReceiptInput').click()">Add PDF or images</button></div>
+            <input type="file" multiple hidden id="financeExpenseReceiptInput" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+              onchange="financeStageExpenseReceipts(this.files)">
+            <p class="expense-intro">Up to 8 files, 10 MB each. PDF, JPG, PNG or WebP. Visible to household members.</p>
+            <div id="financeExpenseStagedReceiptList" class="finance-expense-file-list"></div>
+            <p id="financeExpenseReceiptStatus" class="finance-todo-note" role="status"></p>
+          </div>
+        </form>
+      <div class="expense-panel expense-source-manager" id="expensePaymentSourceManager" hidden>
+        <h3>Manage Payment Methods</h3>
+        <p class="expense-intro">Add or rename the cash, cards and apps you use. Removing a method hides it from future expenses, but keeps the label on previous purchases.</p>
+        <form class="expense-source-form" id="expensePaymentSourceForm" onsubmit="financeSavePaymentSource(event)">
+          <input type="hidden" id="expensePaymentSourceEditId">
+          <div class="expense-field">
+            <label for="expensePaymentSourceName">Payment method name</label>
+            <input id="expensePaymentSourceName" type="text" maxlength="70" required placeholder="e.g. Chase Debit Card">
+          </div>
+          <button type="submit" class="btn-add" id="expensePaymentSourceSave">＋ Add Method</button>
+          <button type="button" class="btn-secondary" onclick="financeResetPaymentSourceForm()">Cancel Edit</button>
+          <button type="button" class="btn-secondary" onclick="financeClosePaymentSources()">Close</button>
+        </form>
+        <p id="expensePaymentSourceMessage" class="expense-intro" role="status" aria-live="polite"></p>
+        <div id="expensePaymentSourceList" class="expense-source-list"></div>
+      </div>
+        </div>
+          <div class="expense-footer">
+            <button class="btn-add" type="submit" id="expenseSubmit" form="expenseForm">Save expense</button>
+            <button class="btn-secondary" id="financeExpenseDialogCancel" type="button" onclick="financeCloseExpenseDialog()">Cancel</button>
+          </div>
+      </dialog>
 <div class="ajd-opening" aria-hidden="true"><div class="ajd-opening-inner">
   <div class="ajd-opening-art"><div class="ajd-opening-mark"><span class="ajd-opening-fallback">$</span><img src="/icon-192.png" alt="" onerror="this.style.display='none'"></div></div>
   <div class="ajd-opening-name">Household Finance</div>
@@ -1882,7 +1973,7 @@ html[data-finance-ui]{
     </div>
     <div class="finance-guide-scroll"><div class="finance-guide-grid">
       <article class="finance-guide-item"><span class="finance-guide-emoji" aria-hidden="true">＋</span><div><h3>Add From a Button</h3><p>Open a pop-up to enter paychecks, bills, plans, purchases, allocations, tasks and amounts owed.</p></div></article>
-      <article class="finance-guide-item"><span class="finance-guide-emoji" aria-hidden="true">🧾</span><div><h3>Monthly Expenses</h3><p>Use the Expenses shortcut at the top, then tap Add Monthly Expense to open its form.</p></div></article>
+      <article class="finance-guide-item"><span class="finance-guide-emoji" aria-hidden="true">🧾</span><div><h3>Monthly Expenses</h3><p>Use the Expenses shortcut at the top, then tap Add expense to open its form.</p></div></article>
       <article class="finance-guide-item"><span class="finance-guide-emoji" aria-hidden="true">✏️</span><div><h3>Edit and Save</h3><p>Existing entries can still be edited, with the same payment and receipt options.</p></div></article>
     </div><p class="finance-guide-privacy">For every earlier change, open <strong>Settings → Recent Updates</strong>.</p></div>
     <div class="finance-guide-footer"><span style="color:var(--text-muted);font-size:.84rem">After acknowledgement, this release won't pop up again for your login on this device.</span><button type="button" class="finance-guide-done" id="financeReleaseOkay" onclick="financeAcknowledgeUpdate()">OK, Got It</button></div>
@@ -2018,7 +2109,7 @@ html[data-finance-ui]{
       <h2 id="expensePageTitle">🧾 Monthly Expense Tracker</h2>
       <p class="expense-intro">Track individual purchases and money spent together. <strong>Combined Spending = His + Hers + Together</strong>, with no double counting. All registered household accounts can view and update the same expense ledger.</p>
       <div class="expense-add-actions">
-        <button class="btn-add" id="financeAddExpenseButton" type="button" onclick="financeOpenNewExpenseDialog()" aria-haspopup="dialog" aria-controls="financeExpenseDialog">＋ Add Monthly Expense</button>
+        <button class="btn-add" id="financeAddExpenseButton" type="button" onclick="financeOpenNewExpenseDialog()" aria-haspopup="dialog" aria-controls="financeExpenseDialog">＋ Add expense</button>
         <p id="financeExpensePageStatus" class="finance-expense-notice" role="status" aria-live="polite"></p>
       </div>
       <div class="expense-toolbar">
@@ -2038,97 +2129,6 @@ html[data-finance-ui]{
         <button class="expense-stat" id="expenseCombinedStat" type="button" onclick="financeSetExpenseView('combined')" aria-pressed="false">
           <span>👥 Combined Spending</span><strong id="expenseCombinedTotal">$0.00</strong><small id="expenseTogetherSubtotal">Includes $0.00 together</small></button>
       </div>
-      <dialog id="financeExpenseDialog" class="expense-dialog finance-guide-panel" aria-modal="true" aria-labelledby="expenseFormTitle"
-              oncancel="event.preventDefault();financeCloseExpenseDialog()" onkeydown="financeExpenseDialogKeydown(event)">
-        <div class="finance-guide-top expense-dialog-heading">
-          <div>
-            <span class="finance-guide-kicker">Monthly Expenses</span>
-            <h2 id="expenseFormTitle">Add Monthly Expense</h2>
-            <p>Choose <strong>Together</strong> for purchases made jointly.</p>
-          </div>
-          <button class="expense-dialog-close" id="financeExpenseDialogClose" type="button" onclick="financeCloseExpenseDialog()" aria-label="Close expense form">×</button>
-        </div>
-        <div class="finance-guide-scroll">
-        <form id="expenseForm" class="expense-form" onsubmit="financeSaveExpense(event)">
-          <input id="expenseEditId" type="hidden">
-          <div class="expense-field"><label for="expenseDescription">What was purchased? *</label>
-            <input id="expenseDescription" type="text" placeholder="e.g. Weekly groceries" maxlength="130" required></div>
-          <div class="expense-field"><label for="expenseAmount">Amount ($) *</label>
-            <input id="expenseAmount" type="number" min="0.01" max="9999999" step="0.01" placeholder="0.00" oninput="financeUpdateSplitRemainder()" required></div>
-          <div class="expense-field"><label for="expenseDate">Purchase date *</label>
-            <input id="expenseDate" type="date" required></div>
-          <div class="expense-field"><label for="expenseOwner">Who spent it? *</label>
-            <select id="expenseOwner" required>
-              <option value="his">His</option><option value="her">Hers</option><option value="together">Together (Joint)</option>
-            </select></div>
-          <div class="expense-field"><label for="expenseCategory">Category *</label>
-            <select id="expenseCategory" onchange="financeToggleCustomExpenseCategory()" required></select></div>
-          <div class="expense-field expense-full" id="expenseSingleMethodWrap"><label for="expensePaymentSource">Payment Method *</label>
-            <div class="expense-payment-source-actions">
-              <select id="expensePaymentSource" required aria-label="Payment method used"></select>
-              <button type="button" class="btn-secondary" id="financeOpenPaymentMethodsButton" onclick="financeOpenPaymentSources()">＋ Add / Manage Methods</button>
-            </div>
-            <p class="expense-intro" style="margin:3px 0 0">Choose what you paid with (for example Cash App, Chase Debit Card or cash). The household manages this shared list.</p>
-          </div>
-
-          <div class="expense-field expense-full">
-            <label>How was this purchase paid?</label>
-            <div class="expense-form-actions" role="group" aria-label="Single or split payment">
-              <button type="button" id="expensePaySingleBtn" class="btn-secondary expense-pay-mode active" aria-pressed="true" onclick="financeSetExpensePaymentMode('single')">💳 Single Payment</button>
-              <button type="button" id="expensePaySplitBtn" class="btn-secondary expense-pay-mode" aria-pressed="false" onclick="financeSetExpensePaymentMode('split')">💵 Split Card / Cash</button>
-            </div>
-            <p class="expense-intro" style="margin:3px 0 0">Use Split for a purchase paid partly by card and partly in cash. Both portions stay under one expense.</p>
-          </div>
-          <div class="expense-field expense-full" id="expenseSplitSection" hidden>
-            <div class="expense-payment-split-grid">
-              <div class="expense-field"><label for="expenseSplitCardMethod">Card / payment source</label>
-                <select id="expenseSplitCardMethod" aria-label="Card or digital payment source"></select></div>
-              <div class="expense-field"><label for="expenseSplitCardAmount">Card portion ($)</label>
-                <input id="expenseSplitCardAmount" type="number" min="0.01" step="0.01" max="9999999" placeholder="0.00" oninput="financeUpdateSplitRemainder()"></div>
-              <div class="expense-field"><label for="expenseSplitCashMethod">Cash / second source</label>
-                <select id="expenseSplitCashMethod" aria-label="Cash or second source"></select></div>
-              <div class="expense-field"><label for="expenseSplitCashAmount">Cash portion ($)</label>
-                <input id="expenseSplitCashAmount" type="number" min="0.01" step="0.01" max="9999999" placeholder="0.00" oninput="financeUpdateSplitRemainder()"></div>
-            </div>
-            <div class="expense-form-actions"><button type="button" class="btn-secondary" id="financeOpenSplitPaymentMethodsButton" onclick="financeOpenPaymentSources()">＋ Add / Manage Methods</button></div>
-            <p class="expense-split-check" id="expenseSplitCheck" role="status" aria-live="polite">The two portions must add up to the purchase total.</p>
-          </div>
-          <div class="expense-field" id="expenseCustomCategoryWrap" hidden><label for="expenseCustomCategory">Custom category *</label>
-            <input id="expenseCustomCategory" maxlength="45" placeholder="e.g. School expenses"></div>
-          <div class="expense-field expense-full"><label for="expenseNote">Optional note</label>
-            <textarea id="expenseNote" rows="2" maxlength="400" placeholder="Store, receipt details or what the expense was for"></textarea></div>
-          <div class="expense-field expense-full">
-            <label>Receipts, photos and proof of payment (optional)</label>
-            <div class="expense-form-actions"><button type="button" class="btn-secondary" onclick="document.getElementById('financeExpenseReceiptInput').click()">📎 Add PDF or Images</button></div>
-            <input type="file" multiple hidden id="financeExpenseReceiptInput" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
-              onchange="financeStageExpenseReceipts(this.files)">
-            <p class="expense-intro">Up to 8 files per expense, max 10 MB each. PDF, JPG, PNG or WebP. Files are stored securely and visible to registered household members.</p>
-            <div id="financeExpenseStagedReceiptList" class="finance-expense-file-list"></div>
-            <p id="financeExpenseReceiptStatus" class="finance-todo-note" role="status"></p>
-          </div>
-          <div class="expense-form-actions">
-            <button class="btn-add" type="submit" id="expenseSubmit">+ Save Expense</button>
-            <button class="btn-secondary" id="financeExpenseDialogCancel" type="button" onclick="financeCloseExpenseDialog()">Cancel</button>
-          </div>
-        </form>
-      <div class="expense-panel expense-source-manager" id="expensePaymentSourceManager" hidden>
-        <h3>Manage Payment Methods</h3>
-        <p class="expense-intro">Add or rename the cash, cards and apps you use. Removing a method hides it from future expenses, but keeps the label on previous purchases.</p>
-        <form class="expense-source-form" id="expensePaymentSourceForm" onsubmit="financeSavePaymentSource(event)">
-          <input type="hidden" id="expensePaymentSourceEditId">
-          <div class="expense-field">
-            <label for="expensePaymentSourceName">Payment method name</label>
-            <input id="expensePaymentSourceName" type="text" maxlength="70" required placeholder="e.g. Chase Debit Card">
-          </div>
-          <button type="submit" class="btn-add" id="expensePaymentSourceSave">＋ Add Method</button>
-          <button type="button" class="btn-secondary" onclick="financeResetPaymentSourceForm()">Cancel Edit</button>
-          <button type="button" class="btn-secondary" onclick="financeClosePaymentSources()">Close</button>
-        </form>
-        <p id="expensePaymentSourceMessage" class="expense-intro" role="status" aria-live="polite"></p>
-        <div id="expensePaymentSourceList" class="expense-source-list"></div>
-      </div>
-        </div>
-      </dialog>
       <div class="expense-panel">
         <h3 id="expenseListTitle">His Expenses</h3>
         <p class="expense-intro" id="expenseListSubheading">Monthly purchase details</p>
@@ -2715,26 +2715,36 @@ html[data-finance-ui]{
         </div>
 
         <div id="page3" class="page-content">
-            <div class="summary-grid">
-                <div class="stat-card">
-                    <h3>Combined Outflow</h3>
-                    <div class="amount" id="combinedTotalOutflow" style="color: var(--accent-combined);">$0.00</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Combined Monthly Income</h3>
-                    <div class="amount" id="combinedMonthlyIncome" style="color: var(--savings);">$0.00</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Net Household Surplus</h3>
-                    <div class="amount" id="netSurplus">$0.00</div>
-                </div>
-            </div>
-
-            <div class="upcoming-card">
-                <h3>Household Upcoming Dues</h3>
-                <div id="combinedUpcomingList">No items scheduled.</div>
-            </div>
-
+<div class="house-grid">
+  <section class="house-block house-net">
+    <h3>After planned outflow</h3>
+    <strong id="netSurplus"></strong>
+    <div class="house-line"><span>Income</span><b id="combinedMonthlyIncome"></b></div>
+    <div class="house-line"><span>Planned outflow</span><b id="combinedTotalOutflow"></b></div>
+    <button type="button" class="btn-add" id="homeAddExpense" aria-haspopup="dialog" aria-controls="financeExpenseDialog" onclick="financeOpenNewExpenseDialog(true)">＋ Add expense</button>
+    <p class="finance-expense-notice" id="homeExpenseStatus" role="status"></p>
+  </section>
+  <section class="house-block house-spend">
+    <h3>Monthly purchases</h3>
+    <strong id="houseTotal"></strong>
+    <div id="houseShare" aria-hidden="true"></div>
+    <div id="houseOwners"></div>
+  </section>
+  <section class="house-block house-history">
+    <h3>Income and planned outflow</h3>
+    <div id="houseBars" role="group" aria-label="Select a month for exact totals"></div>
+    <div id="houseLegend" aria-live="polite"></div>
+  </section>
+  <section class="house-block house-due">
+    <div class="house-line"><h3>Upcoming dues</h3><button type="button" onclick="financeNavigate(2)">Calendar</button></div>
+    <div id="combinedUpcomingList"></div>
+  </section>
+  <section class="house-block house-recent">
+    <div class="house-line"><h3>Recent expenses</h3><button type="button" onclick="openHouseExpenses()">View all</button></div>
+    <div id="houseRows"></div>
+  </section>
+</div>
+<h3>Household entries</h3>
             <div class="search-bar-container">
                 <input type="text" id="combinedSearchInput" class="search-input" placeholder="Search household entries..." oninput="render()">
             </div>
@@ -3572,7 +3582,7 @@ html[data-finance-ui]{
             (sessionStorage.getItem(FINANCE_TAB_VIEW_KEY) || localStorage.getItem('finance_active_view') || 'dashboard');
         const requestedMonth = params.get('month') || sessionStorage.getItem(FINANCE_TAB_MONTH_KEY);
         if (/^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth || '')) monthPicker.value=requestedMonth;
-        const dashboard = params.get('tab') || sessionStorage.getItem(FINANCE_TAB_DASHBOARD_KEY) || localStorage.getItem('finance_dashboard_tab') || 'page1';
+        const dashboard = params.get('tab') || sessionStorage.getItem(FINANCE_TAB_DASHBOARD_KEY) || localStorage.getItem('finance_dashboard_tab') || 'page3';
         const owner = params.get('owner') || sessionStorage.getItem(FINANCE_TAB_ALLOC_KEY) || localStorage.getItem('finance_alloc_person') || 'his';
         sessionStorage.setItem(FINANCE_TAB_VIEW_KEY, FINANCE_TAB_ALLOWED.includes(view)?view:'dashboard');
         sessionStorage.setItem(FINANCE_TAB_DASHBOARD_KEY,['page1','page2','page3'].includes(dashboard)?dashboard:'page1');
@@ -7300,7 +7310,9 @@ html[data-finance-ui]{
         const d=new Date();
         return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     }
+    let homeExpensePeriod='';
     function financeExpenseMonthKey(){
+        if(homeExpensePeriod)return homeExpensePeriod;
         const el=document.getElementById('expenseMonth');
         return el?.value || (document.getElementById('monthPicker')?.value||new Date().toISOString().slice(0,7));
     }
@@ -7488,7 +7500,7 @@ html[data-finance-ui]{
         const card=document.getElementById('expensePaymentSourceManager');
         card.hidden=false;
         financeRenderPaymentSources();
-        card.scrollIntoView({behavior:'smooth',block:'nearest'});
+        card.scrollIntoView({block:'nearest'});
         document.getElementById('expensePaymentSourceName')?.focus();
     }
     function financeClosePaymentSources(restoreFocus=true){
@@ -7668,7 +7680,7 @@ html[data-finance-ui]{
         rows.replaceChildren();
         if(!filtered.length){
             const empty=document.createElement('p');
-            empty.className='expense-empty';empty.textContent='No expenses for this month and selection. Use Add Monthly Expense to record one.';
+            empty.className='expense-empty';empty.textContent='No expenses for this month and selection. Use Add expense to record one.';
             rows.append(empty);
         }
         for(const item of filtered){
@@ -7784,8 +7796,12 @@ html[data-finance-ui]{
     }
     let financeExpenseDialogReturnFocus=null;
     function financeExpensePageStatus(message){
-        const status=document.getElementById('financeExpensePageStatus');
+        const status=document.getElementById(document.getElementById('mainExpensesView').style.display==='block'?'financeExpensePageStatus':'homeExpenseStatus');
         if(status)status.textContent=message;
+        if(status?.id==='homeExpenseStatus'){
+            clearTimeout(financeExpensePageStatus.timer);
+            if(message)financeExpensePageStatus.timer=setTimeout(()=>{status.textContent=''},5500);
+        }
     }
     function financeShowExpenseDialog(){
         const dialog=document.getElementById('financeExpenseDialog');
@@ -7793,14 +7809,18 @@ html[data-finance-ui]{
         financeExpenseDialogReturnFocus=document.activeElement;
         financeExpensePageStatus('');
         financeClosePaymentSources(false);
+        document.getElementById('expensePeriod').textContent=new Date(financeExpenseMonthKey()+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+        document.documentElement.classList.add('expense-open');
         if(typeof dialog.showModal==='function')dialog.showModal();
         else{dialog.classList.add('expense-dialog-fallback');dialog.setAttribute('open','');}
         dialog.querySelector('.finance-guide-scroll').scrollTop=0;
-        document.getElementById('expenseDescription').focus();
+        document.getElementById('expenseFormTitle').focus({preventScroll:true});
     }
-    function financeOpenNewExpenseDialog(){
+    function financeOpenNewExpenseDialog(fromHome=false){
+        homeExpensePeriod=fromHome?monthPicker.value:'';
         financeEnsureExpenseMonth();
         financeResetExpenseForm();
+        if(fromHome)document.getElementById('expenseOwner').value='together';
         financeShowExpenseDialog();
     }
     function financeCloseExpenseDialog(force=false){
@@ -7809,12 +7829,14 @@ html[data-finance-ui]{
         if(typeof dialog.close==='function')dialog.close();
         else dialog.removeAttribute('open');
         dialog.classList.remove('expense-dialog-fallback');
+        document.documentElement.classList.remove('expense-open');
+        homeExpensePeriod='';
         financeClosePaymentSources(false);
         financeResetExpenseForm();
         const target=financeExpenseDialogReturnFocus?.isConnected
             ?financeExpenseDialogReturnFocus:document.getElementById('financeAddExpenseButton');
         financeExpenseDialogReturnFocus=null;
-        target?.focus();
+        target?.focus({preventScroll:true});
     }
     function financeExpenseDialogKeydown(event){
         if(event.key==='Escape'){
@@ -7839,8 +7861,8 @@ html[data-finance-ui]{
         const form=document.getElementById('expenseForm');
         form?.reset();
         document.getElementById('expenseEditId').value='';
-        document.getElementById('expenseFormTitle').textContent='Add Monthly Expense';
-        document.getElementById('expenseSubmit').textContent='+ Save Expense';
+        document.getElementById('expenseFormTitle').textContent='Add expense';
+        document.getElementById('expenseSubmit').textContent='Save expense';
         const month=financeExpenseMonthKey();
         const now=financeExpenseToday();
         document.getElementById('expenseDate').value=now.startsWith(month)?now:month+'-01';
@@ -7857,6 +7879,7 @@ html[data-finance-ui]{
     let financeExpensePendingFiles=[];
     function financeExpenseReceiptStatus(message){
         const n=document.getElementById('financeExpenseReceiptStatus');if(n)n.textContent=message;
+        if(message && document.getElementById('financeExpenseDialog')?.open)n?.scrollIntoView({block:'nearest'});
         if(message && !document.getElementById('financeExpenseDialog')?.open)financeExpensePageStatus(message);
     }
     function financeShowStagedExpenseReceipts(){
@@ -7987,7 +8010,7 @@ html[data-finance-ui]{
                 warnSync('Your expense and receipt references are saved locally. Check Settings → Cloud Sync.');
                 return;
             }
-            financeRenderExpenses();
+            if(homeExpensePeriod)render();else financeRenderExpenses();
             financeCloseExpenseDialog(true);
             financeExpensePageStatus(uploaded.length?
                 'Expense and '+uploaded.length+' receipt(s) saved in the shared household.':'Expense saved to household cloud.');
@@ -8072,6 +8095,77 @@ html[data-finance-ui]{
         setTimeout(()=>URL.revokeObjectURL(url),2000);
     }
 
+    function openHouseExpenses(){
+        document.getElementById('expenseMonth').value=monthPicker.value;
+        for(const id of ['expenseCategoryFilter','expensePaymentSourceFilter'])document.getElementById(id).value='';
+        financeNavigate(1);
+        financeSetExpenseView('combined');
+    }
+
+    function drawHousehold(data,month,income,outflow){
+        if(!/^\d{4}-\d{2}$/.test(month))return;
+        const byId=id=>document.getElementById(id);
+        const node=(tag,label='')=>{const el=document.createElement(tag);el.textContent=label;return el};
+        const money=n=>financeExpenseMoney(Math.round(n*100));
+        byId('netSurplus').textContent=money(income-outflow);
+        byId('combinedMonthlyIncome').textContent=money(income);
+        byId('combinedTotalOutflow').textContent=money(outflow);
+        const purchases=financeExpenseItems(data).filter(x=>x?.date?.slice(0,7)===month)
+          .sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+        const total=purchases.reduce((sum,x)=>sum+Number(x.amountCents||0),0);
+        byId('houseTotal').textContent=financeExpenseMoney(total);
+        const owners={his:'His',her:'Hers',together:'Together'};
+        const share=byId('houseShare'),lines=byId('houseOwners'),rows=byId('houseRows');
+        share.replaceChildren();lines.replaceChildren();rows.replaceChildren();
+        for(const [id,label] of Object.entries(owners)){
+            const cents=purchases.reduce((sum,x)=>sum+(x.owner===id?Number(x.amountCents||0):0),0);
+            const part=node('span'),line=node('div');
+            part.style.width=(total?100*cents/total:0)+'%';
+            share.append(part);
+            line.className='house-line';
+            line.append(node('span',label),node('b',financeExpenseMoney(cents)));
+            lines.append(line);
+        }
+        if(!purchases.length)rows.append(node('p','No purchases recorded for this month.'));
+        for(const x of purchases.slice(0,5)){
+            const line=node('div'),date=new Date(x.date+'T12:00:00');
+            line.append(node('time',date.toLocaleDateString(undefined,{month:'short',day:'numeric'})),
+                node('b',x.description),node('span',x.category),node('span',owners[x.owner]),node('b',financeExpenseMoney(x.amountCents)));
+            rows.append(line);
+        }
+        const bars=byId('houseBars'),legend=byId('houseLegend');
+        bars.replaceChildren();
+        const [year,m]=month.split('-').map(Number);
+        const history=Array.from({length:6},(_,i)=>{
+            const date=new Date(year,m-6+i,1);
+            const key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+            const record=data.months[key];
+            const sum=keys=>keys.reduce((n,key)=>n+(record?.[key]||[]).reduce((v,x)=>v+Number(x.amount||0),0),0);
+            return {date,values:[sum(['hisPay','herPay']),sum(['his','her'])],exists:!!record};
+        });
+        const max=Math.max(1,...history.flatMap(h=>h.values));
+        for(const {date,values,exists} of history){
+            const b=node('button'),plot=node('span');
+            b.type='button';
+            const name=date.toLocaleDateString(undefined,{month:'short',year:'numeric'});
+            const detail=exists?['Income '+money(values[0]),'Outflow '+money(values[1])]:['No entries'];
+            b.title=name+' · '+detail.join(' · ');
+            b.setAttribute('aria-label',b.title);
+            for(const v of values){
+                const bar=node('i');
+                bar.style.height=(100*Math.max(0,v)/max)+'%';
+                plot.append(bar);
+            }
+            b.append(plot,node('span',date.toLocaleDateString(undefined,{month:'short'})));
+            b.onclick=()=>{
+                for(const btn of bars.children)btn.setAttribute('aria-pressed',String(btn===b));
+                legend.replaceChildren(node('b',name),...detail.map(t=>node('span',t)));
+            };
+            bars.append(b);
+        }
+        bars.lastChild.onclick();
+    }
+
     function render() {
         const data = getStoredData();
         renderFinanceProfiles(data);
@@ -8133,6 +8227,7 @@ html[data-finance-ui]{
         surplusEl.textContent = `$${netSurplus.toFixed(2)}`;
         surplusEl.style.color = netSurplus >= 0 ? 'var(--savings)' : 'var(--urgent)';
 
+        drawHousehold(data,selectedMonth,combinedIncome,combinedTotal);
         const hisSearch = document.getElementById('hisSearchInput').value;
         const herSearch = document.getElementById('herSearchInput').value;
         const combinedSearch = document.getElementById('combinedSearchInput').value;
@@ -8499,6 +8594,7 @@ html[data-finance-ui]{
         financeGuideShownThisLogin=false;
         financeAuthEpoch++;
         closeDrawer();
+        financeCloseExpenseDialog(true);
         document.body.classList.remove('finance-authenticated');
         financeAuthUser=null;financeAuthProfile=null;
         financeRenderOwed();
@@ -8523,7 +8619,8 @@ html[data-finance-ui]{
             queueMicrotask(()=>{
                 if(event==='PASSWORD_RECOVERY') {
                     financeRecoveryFlow=true;
-                    document.body.classList.remove('finance-authenticated');
+                    financeCloseExpenseDialog(true);
+        document.body.classList.remove('finance-authenticated');
                     showAuthPanel('new-password');
                     authMessage('Recovery link verified. Set a new password to continue.');
                 } else if(event==='SIGNED_OUT') {
@@ -9432,6 +9529,95 @@ $('Home').onclick=$('Menu').onclick=open;
  #financeEntryDialog_payFour #p4Form .p4Actions{display:grid;grid-template-columns:1fr 1fr}
  #financeEntryDialog_payFour #p4Form .p4Actions button{width:100%;padding-inline:10px;min-width:0}
  #p4SubmitButton{grid-column:1/-1}
+}
+</style>
+<style id="financeHouseholdLayout">
+html.expense-open,html.expense-open body{overflow:hidden!important;overscroll-behavior:none}
+#financeExpenseDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(640px,calc(100% - 20px));height:min(840px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none;overflow:hidden;box-sizing:border-box;color:var(--text);background:var(--card-bg);border:1px solid var(--hf-line)}
+#financeExpenseDialog *{min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+#financeExpenseDialog .finance-guide-scroll{padding:var(--hf-pad);overflow-x:hidden;overflow-y:auto;touch-action:pan-y pinch-zoom;overscroll-behavior:contain;scroll-padding:var(--hf-gap)}
+#financeExpenseDialog :is(.expense-dialog-heading,.expense-footer){padding:12px var(--hf-pad);background:var(--hf-material)}
+#expenseFormTitle{outline:none;margin:0;font-size:1.25rem}
+#expensePeriod{margin:4px 0 0;color:var(--text-muted);font-size:var(--hf-small)}
+#financeExpenseDialog .expense-footer{display:flex;gap:var(--hf-gap);border-top:1px solid var(--hf-line)}
+#financeExpenseDialog button{min-height:var(--hf-hit);white-space:normal;line-height:1.25}
+#financeExpenseDialog #expenseSubmit{flex:1;background:var(--hf-action);color:white;border-radius:var(--hf-radius)}
+#financeExpenseDialog :is(.expense-form,.expense-payment-split-grid,.expense-form-actions[role],.expense-payment-source-actions){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--hf-gap)}
+#expenseForm>.expense-field:has(#expenseDescription),#expenseCustomCategoryWrap{grid-column:1/-1}
+#financeExpenseDialog :is(input:not([type=hidden],[type=file]),select,textarea){width:100%;max-width:100%;min-height:var(--hf-hit);margin:0;font-size:max(16px,1rem);font-family:inherit;padding:10px;border-radius:var(--hf-inner);background:var(--bg);border:1px solid var(--hf-line);color:var(--text);text-overflow:ellipsis}
+#expenseDate{-webkit-appearance:none;appearance:none}
+#expenseDate::-webkit-date-and-time-value{text-align:left}
+#financeExpenseDialog .expense-pay-mode{padding:8px;font-size:var(--hf-small)}
+#financeExpenseDialog .expense-pay-mode.active{background:var(--hf-select);color:var(--text);border-color:var(--accent-his)}
+#financeExpenseDialog:has(#expensePaymentSourceManager:not([hidden])) .expense-footer{display:none}
+#financeExpenseDialog .expense-source-list>*{flex-wrap:wrap}
+@media(max-width:540px){
+ #financeExpenseDialog #expenseForm :is(.expense-payment-split-grid,.expense-payment-source-actions),#financeExpenseDialog #expensePaymentSourceForm{grid-template-columns:minmax(0,1fr)}
+ #financeExpenseDialog .expense-payment-source-actions{gap:4px}
+}
+#mainDashboardView:has(#page3.active)>:is(.finance-calendar-shortcut,p){display:none}
+#mainDashboardView:has(#page3.active) #msHome{padding:10px var(--hf-pad)}
+#page3 .house-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.25fr);gap:var(--hf-gap);margin-bottom:var(--hf-pad);font-variant-numeric:tabular-nums}
+#page3 .house-block{padding:var(--hf-pad);background:var(--card-bg);border:1px solid var(--hf-line);border-radius:var(--hf-radius);min-width:0;overflow-wrap:anywhere}
+#page3 .house-block h3{font-size:1rem;font-weight:600;color:var(--text);margin:0}
+#page3 .house-block>strong{display:block;font-size:var(--hf-title);letter-spacing:-.035em;margin:8px 0 16px;line-height:1.2}
+.house-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--hf-small);min-height:30px}
+.house-line span,#houseRows :is(span,time,p){color:var(--text-muted)}
+#page3 .house-line b,#houseRows b{font-weight:550}
+#page3 .house-net{display:flex;flex-direction:column}
+#page3 #homeAddExpense{width:100%;margin-top:auto}
+#page3 .house-net .house-line:last-of-type{margin-bottom:var(--hf-gap)}
+#houseShare{height:8px;display:flex;overflow:hidden;border-radius:8px;background:var(--hf-line);margin-bottom:12px}
+#houseShare span:first-child,#houseOwners div:first-child{--owner:var(--accent-his)}
+#houseShare span:nth-child(2),#houseOwners div:nth-child(2){--owner:var(--accent-hers)}
+#houseShare span:last-child,#houseOwners div:last-child{--owner:var(--accent-combined)}
+#houseShare span,#houseOwners span:before{background:var(--owner)}
+#houseOwners span:before,#houseLegend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+#houseBars{display:flex;margin:12px 0 8px}
+#houseBars button,#page3 .house-line button{cursor:pointer;background:transparent;color:var(--accent-his);border:0;box-shadow:none;font-size:var(--hf-small);min-height:var(--hf-hit);padding:0}
+#houseBars button{flex:1;min-width:0;color:var(--text-muted);border-radius:var(--hf-inner);padding:6px 0}
+#houseBars button[aria-pressed=true]{background:var(--hf-select);color:var(--text)}
+#houseBars button span:first-child{display:flex;gap:2px;justify-content:center;align-items:end;height:98px;border-bottom:1px solid var(--hf-line);margin-bottom:6px}
+#houseBars i{width:24%;border-radius:4px 4px 0 0}
+#houseBars i:first-child,#houseLegend span:nth-child(2):before{background:var(--savings)}
+#houseBars i:last-child,#houseLegend span:nth-child(3):before{background:var(--accent-combined)}
+#houseLegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--hf-small)}
+#houseLegend b{width:100%}
+#page3 .house-recent{grid-column:span 2}
+#page3 :is(.house-due,.house-recent){padding-top:12px}
+#page3 :is(.house-due,.house-recent) .house-line{margin-bottom:8px}
+#combinedUpcomingList>div,#houseRows>div{padding:12px 0;gap:10px;border-top:1px solid var(--hf-line);font-size:var(--hf-small)}
+#houseRows>div{display:grid;grid-template-columns:4em 2fr 1.2fr 1fr auto;align-items:center}
+#houseRows b:last-child{text-align:right}
+@media(max-width:990px){
+ #page3 .house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page3 .house-recent{grid-row:3}
+}
+@media(max-width:680px){
+ #page3 .house-grid{grid-template-columns:minmax(0,1fr)}
+ #page3 .house-recent{grid-column:auto;grid-row:auto}
+ #houseRows>div{grid-template-columns:1fr auto;gap:4px}
+ #houseRows b:nth-child(2){grid-area:1/1}
+ #houseRows b:last-child{grid-area:1/2}
+ #houseRows time{grid-area:2/2;text-align:right}
+ #houseRows span:nth-child(4){display:none}
+}
+#page3 .house-line button{width:auto;flex:none}
+#mainDashboardView #msHint[hidden],#mainDashboardView:has(#page3.active) .msSub{display:none}
+#financeExpenseDialog #expenseSingleMethodWrap{position:relative}
+#financeExpenseDialog #expenseForm .expense-payment-source-actions{grid-template-columns:minmax(0,1fr)}
+#financeExpenseDialog #financeOpenPaymentMethodsButton{background:none;border:none;box-shadow:none;color:var(--accent-his);padding:0;font-size:var(--hf-small);width:auto}
+#financeExpenseDialog .expense-dialog-close{flex-shrink:0;min-width:var(--hf-hit)}
+@media(min-width:365px){
+ #financeExpenseDialog #expenseSingleMethodWrap label{padding-right:130px;line-height:var(--hf-hit)}
+ #financeExpenseDialog #financeOpenPaymentMethodsButton{position:absolute;right:0;top:0}
+}
+@media(max-width:389px){
+ #financeExpenseDialog #expenseForm{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:450px){
+ #financeExpenseDialog .expense-dialog-heading,#financeExpenseDialog .expense-footer{padding-block:4px}
+ #expensePeriod{display:none}
 }
 </style>
 </body>
