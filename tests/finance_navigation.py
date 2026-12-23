@@ -8,7 +8,7 @@ with sync_playwright() as p:
  a.goto('https://test.invalid/')
  assert not a.locator('#financeNav').is_visible()
  assert not a.evaluate("document.documentElement.classList.contains('ajd-glass-on')")
- a.evaluate("document.body.classList.add('finance-authenticated')")
+ a.evaluate("document.body.classList.add('finance-authenticated');financeAuthUser={id:'test'};render()")
  a.add_style_tag(content='.finance-guide-overlay,.finance-auth-gate{display:none!important}')
  a.wait_for_timeout(2100)
 
@@ -18,6 +18,15 @@ with sync_playwright() as p:
  a.keyboard.press('Escape')
  for w in (320,390,820,1280):
   a.set_viewport_size({'width':w,'height':844})
+  a.evaluate("financeNavigate(0)")
+  a.locator('#homeAddExpense').click()
+  assert a.input_value('#expenseDate')[:7]==a.input_value('#monthPicker')
+  assert a.input_value('#expenseOwner')=='together'
+  for mode in ['Single','Split']:
+   a.locator('#expensePay'+mode+'Btn').click()
+   assert a.evaluate("""()=>[...document.querySelectorAll('#financeExpenseDialog .finance-guide-scroll,#expenseForm,.expense-payment-split-grid')].every(e=>e.scrollWidth<=e.clientWidth+1)""")
+  a.keyboard.press('Escape')
+  assert a.evaluate("document.activeElement.id=='homeAddExpense'")
   for k in ('dashboard','expenses','calendar','paymentPlan','esso','allocation','payFour','purchasePlan','settings','todo','owed','profiles'):
    a.evaluate('(k)=>switchMainPage(k)',k)
    a.wait_for_timeout(35)
@@ -26,12 +35,8 @@ with sync_playwright() as p:
    if k in ["todo","owed"]: assert a.locator(".finance-shared-heading-tag").inner_text()=="Personal"
    if k=="payFour": assert a.locator("#p4Next").inner_text()=="No plans yet"
    assert not issues
- a.evaluate("switchMainPage('settings');document.querySelector('#ajdAppearanceSettingsCard button').click()")
- a.locator('#ajdGlassEnabled').evaluate('(e)=>e.click()')
- a.locator('#fnRemember').evaluate('(e)=>e.click()')
- a.goto('https://test.invalid/')
- assert a.evaluate("document.documentElement.classList.contains('ajd-glass-on')")
- print('Remember PASS')
+ a.evaluate("switchMainPage('settings')")
+ assert a.locator('#ajdGlassEnabled').count()==0
  a.add_init_script("window.events=[];window.financeTabs={postMessage:s=>events.push(JSON.parse(s))}")
  a.goto('https://test.invalid/')
  a.evaluate("document.body.classList.add('finance-authenticated')")
