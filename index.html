@@ -1800,7 +1800,7 @@ html[data-finance-ui]{
         <div class="drawer-nav-row"><button class="drawer-link active" id="navDashboard" onclick="switchMainPage('dashboard')">📊 Household Dashboard</button><button class="drawer-tab-open" onclick="openFinanceTab('dashboard')" title="Open Dashboard in a new tab" aria-label="Open Dashboard in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button type="button" id="msMenu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V4M3 20h18M7 15l5-6 4 3 5-8M17 4h4v4"/></svg>Money Strategy &amp; Insights</button></div>
 <div class="drawer-nav-row"><button class="drawer-link" id="navAllocation" onclick="switchMainPage('allocation')">💰 Money Allocation</button><button class="drawer-tab-open" onclick="openFinanceTab('allocation')" title="Open Allocation in a new tab" aria-label="Open Allocation in a new tab">↗</button></div>
-        <div class="drawer-nav-row"><button class="drawer-link" id="navEsso" onclick="switchMainPage('esso')">📅 ESSO Due Date</button><button class="drawer-tab-open" onclick="openFinanceTab('esso')" title="Open ESSO in a new tab" aria-label="Open ESSO in a new tab">↗</button></div>
+        <div class="drawer-nav-row"><button class="drawer-link" id="navEsso" onclick="switchMainPage('esso')">📅 ESSO plans &amp; payments</button><button class="drawer-tab-open" onclick="openFinanceTab('esso')" title="Open ESSO in a new tab" aria-label="Open ESSO in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navPaymentPlan" onclick="switchMainPage('paymentPlan')">💳 Payment Plans</button><button class="drawer-tab-open" onclick="openFinanceTab('paymentPlan')" title="Open Payment Plans in a new tab" aria-label="Open Payment Plans in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navPayFour" onclick="switchMainPage('payFour')">🛍️ Pay in 4 Tracker</button><button class="drawer-tab-open" onclick="openFinanceTab('payFour')" title="Open Pay in 4 in a new tab" aria-label="Open Pay in 4 in a new tab">↗</button></div>
         <div class="drawer-nav-row"><button class="drawer-link" id="navPurchasePlan" onclick="switchMainPage('purchasePlan')">🛒 Purchase Plan</button><button class="drawer-tab-open" onclick="openFinanceTab('purchasePlan')" title="Open Purchase Plan in a new tab" aria-label="Open Purchase Plan in a new tab">↗</button></div>
@@ -2825,6 +2825,48 @@ html[data-finance-ui]{
 
     <!-- MAIN PAGE 3: ESSO Due Date View -->
     <div id="mainEssoView" style="display: none;">
+<section id="epPanel" class="esso-card" aria-labelledby="epHeading">
+  <div class="epBar"><h2 id="epHeading">ESSO plans</h2>
+    <button type="button" id="epNew" class="btn-add" aria-haspopup="dialog" onclick="openEssoPlan()">＋ New plan</button>
+  </div>
+  <button type="button" id="epJump" onclick="document.getElementById('epScheduled').scrollIntoView()">Jump to payment schedule ↓</button>
+  <p id="epStatus" role="status"></p>
+  <div id="epList"></div>
+</section>
+<dialog id="epDialog" aria-labelledby="epTitle" class="finance-guide-panel">
+  <form id="epForm" onsubmit="saveEssoPlan(event)" oninput="updateEssoBalance()">
+    <header class="epBar"><h2 id="epTitle" tabindex="-1" autofocus>New ESSO plan</h2>
+      <button type="button" class="btn-secondary" onclick="closeEssoPlan()" aria-label="Close plan">×</button>
+    </header>
+    <div id="epScroll">
+      <div class="epFields">
+        <label>Plan name<input id="epName" autocomplete="off" required maxlength="70" placeholder="December payout"></label>
+        <label>Plan total ($)<input id="epTotal" required type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+      </div>
+      <div id="epLines"></div>
+      <button type="button" class="btn-secondary" id="epAdd" onclick="addEssoLine()">＋ Add allocation</button>
+    </div>
+    <footer>
+      <div id="epBalance" class="epBar" role="status"></div>
+      <p id="epError" role="alert"></p>
+      <div class="epBar"><button type="button" class="btn-secondary" onclick="closeEssoPlan()">Cancel</button>
+        <button class="btn-add" type="submit" id="epSave">Save plan</button></div>
+    </footer>
+  </form>
+</dialog>
+<template id="epTemplate">
+  <fieldset>
+    <legend>Allocation</legend>
+    <div class="epFields">
+      <label>For<select class="epOwner"><option value="his">His</option><option value="her">Hers</option><option value="combined" selected>Combined</option></select></label>
+      <label>Amount ($)<input class="epAmount" type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
+      <label>Purpose<input class="epPurpose" maxlength="90" required placeholder="Emergency fund"></label>
+      <label>Destination<input class="epWhere" maxlength="90" required placeholder="Joint savings"></label>
+    </div>
+    <button type="button" class="btn-secondary epRemove">Remove allocation</button>
+  </fieldset>
+</template>
+<h2 id="epScheduled">Payment schedule</h2>
         <div class="summary-grid">
             <div class="stat-card">
                 <h3>Total Scheduled</h3>
@@ -2895,7 +2937,7 @@ html[data-finance-ui]{
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; border-top: 1px solid var(--card-border); padding-top: 16px;">
                 <button type="button" class="btn-secondary" id="toggleSelectModeBtn" style="padding: 10px 16px; font-size: 0.9rem;" onclick="toggleSelectMode()">Select to Delete</button>
                 <button type="button" class="btn-secondary" id="executeBulkDeleteBtn" style="display: none; padding: 10px 16px; font-size: 0.9rem; border-color: var(--urgent); color:var(--urgent);" onclick="deleteSelectedEssoItems()">Delete Selected</button>
-                <button type="button" class="btn-secondary" style="padding: 10px 16px; font-size: 0.9rem; border-color: var(--urgent); color:var(--urgent);" onclick="clearEssoPageData()">Clear Page</button>
+                <button type="button" class="btn-secondary" style="padding: 10px 16px; font-size: 0.9rem; border-color: var(--urgent); color:var(--urgent);" onclick="clearEssoPageData()">Clear payment slots</button>
             </div>
         </div>
     </div>
@@ -3602,6 +3644,11 @@ html[data-finance-ui]{
         if (financeEqual(base,mine)) return latest;
         if (financeEqual(base,latest)) return mine;
         if (depth>24) return mine;
+        // Two independently valid edits can jointly over-allocate one plan.
+        if(depth===2 && [base,mine,latest].some(v=>v && Array.isArray(v.lines) && 'totalCents' in v)){
+            if(financeEqual(mine,latest))return mine;
+            throw new Error('Concurrent ESSO plan edits need review.');
+        }
         if (Array.isArray(mine) && Array.isArray(latest) && (Array.isArray(base)||base===FINANCE_ABSENT)) {
             const old = Array.isArray(base)?base:[];
             const hasIds = [...old,...mine,...latest].every(item=>financeObject(item) && item.id!==undefined && item.id!==null);
@@ -3884,7 +3931,7 @@ html[data-finance-ui]{
     }
     function hasFinancialRecords(d) {
         if (!d || typeof d !== 'object') return false;
-        if (['esso','paymentPlans','payFourPlans','purchasePlans','monthlyExpenses'].some(k => Array.isArray(d[k]) && d[k].length)) return true;
+        if (['esso','essoPlans','paymentPlans','payFourPlans','purchasePlans','monthlyExpenses'].some(k => Array.isArray(d[k]) && d[k].length)) return true;
         if(d.financeProfiles && Object.values(d.financeProfiles).some(p=>p&&((p.allocations?.his?.length||0)+(p.allocations?.her?.length||0)+(p.paymentPlans?.length||0)+(p.payFourPlans?.length||0)+(p.purchasePlans?.length||0)>0)))return true;
         if (d.allocations && ['his','her'].some(k => (d.allocations[k] || []).length)) return true;
         return Object.values(d.months || {}).some(m => m && ['his','her','hisPay','herPay'].some(k => (m[k] || []).length));
@@ -5425,7 +5472,7 @@ html[data-finance-ui]{
             monthCalendarBtn.style.display = 'flex';
         } else if (view === 'esso') {
             essoView.style.display = 'block';
-            headerTitle.textContent = 'ESSO Due Date';
+            headerTitle.textContent = 'ESSO';
             navEsso.classList.add('active');
             monthCalendarBtn.style.display = 'none';
         } else if (view === 'paymentPlan') {
@@ -6594,14 +6641,14 @@ html[data-finance-ui]{
     }
 
     function clearEssoPageData() {
-        if (!confirm('Are you sure you want to clear all ESSO items?')) return;
+        if (!confirm('Are you sure you want to clear all ESSO payment slots? Your plans will stay in place.')) return;
 
         const data = getStoredData();
         data.esso = [];
 
         saveData(data);
         render();
-        triggerSaveIndicator('✓ ESSO Cleared');
+        triggerSaveIndicator('✓ Payment slots cleared');
     }
 
     function openEssoEditModal(id) {
@@ -6637,9 +6684,154 @@ html[data-finance-ui]{
         }
     }
 
+    // Household-level plans are separate from dated ESSO payment slots.
+    const ep=id=>document.getElementById('ep'+id);
+    const epOwners={his:'His',her:'Hers',combined:'Combined'};
+    const epCents=input=>Math.round((input.valueAsNumber||0)*100);
+    const epSum=rows=>rows.reduce((sum,row)=>sum+row.cents,0);
+    const epPlans=data=>Array.isArray(data.essoPlans)?data.essoPlans:[];
+    const epText=(tag,text,cls='')=>{
+        const n=document.createElement(tag);
+        n.textContent=text;n.className=cls;return n;
+    };
+    function epValid(plan){
+        const amount=v=>Number.isSafeInteger(v)&&v>0&&v<=99999999900;
+        const label=v=>typeof v==='string'&&v.trim();
+        return !!(plan && label(plan.id)&&label(plan.name)&&amount(plan.totalCents)
+            &&Array.isArray(plan.lines)&&plan.lines.every(x=>x&&label(x.id)&&Object.hasOwn(epOwners,x.owner)
+                &&label(x.purpose)&&label(x.where)&&amount(x.cents))&&epSum(plan.lines)<=plan.totalCents);
+    }
+    let epOriginal=null;
+    function renderEssoPlans(data){
+        const list=ep('List'),money=financeExpenseMoney;
+        ep('Jump').hidden=!epPlans(data).length;
+        list.replaceChildren();
+        if(!epPlans(data).length)list.append(epText('p','Set a total and decide where His, Hers and Combined funds will go.'));
+        for(const plan of epPlans(data)){
+            if(!epValid(plan)){
+                list.append(epText('p','A plan needs review. Check your household backup before editing.'));
+                continue;
+            }
+            const article=document.createElement('article');
+            const bar=(a,b)=>{const line=epText('div','','epBar');line.append(a,b);return line};
+            const edit=epText('button','Edit plan','btn-secondary');
+            edit.type='button';edit.onclick=()=>openEssoPlan(plan);
+            article.append(bar(epText('h3',plan.name),edit));
+            const totals=epText('div','','epTotals'),spent=epSum(plan.lines);
+            for(const [label,value] of [['Total',plan.totalCents],['Allocated',spent],['Left to assign',plan.totalCents-spent]]){
+                const cell=document.createElement('div');
+                cell.append(epText('small',label),epText('b',money(value)));totals.append(cell);
+            }
+            article.append(totals);
+            for(const [owner,title] of Object.entries(epOwners)){
+                const rows=plan.lines.filter(x=>x.owner===owner);
+                const group=epText('div','','epGroup');group.dataset.owner=owner;
+                group.append(bar(epText('strong',title),epText('b',money(epSum(rows)))));
+                for(const row of rows){
+                    const text=epText('span',row.purpose);
+                    text.append(epText('small',row.where));
+                    const line=bar(text,epText('span',rows.length>1?money(row.cents):''));line.classList.add('epEntry');
+                    group.append(line);
+                }
+                article.append(group);
+            }
+            const remove=epText('button','Delete plan','epDelete');
+            remove.type='button';
+            remove.onclick=()=>{
+                if(confirm('Delete “'+plan.name+'” and its allocations for the household? Payment slots will stay in place.'))persistEssoPlan(plan,null);
+            };
+            article.append(remove);list.append(article);
+        }
+    }
+    function openEssoPlan(plan=null){
+        if(!financeAuthUser||ep('Dialog').open)return;
+        epOriginal=plan;
+        ep('Title').textContent=plan?'Edit ESSO plan':'New ESSO plan';
+        ep('Status').textContent=ep('Error').textContent='';
+        ep('Name').value=plan?.name||'';
+        ep('Total').value=plan?(plan.totalCents/100).toFixed(2):'';
+        ep('Lines').replaceChildren();
+        for(const row of plan?.lines||[])addEssoLine(row);
+        updateEssoBalance();
+        ep('Dialog').showModal();
+        ep('Scroll').scrollTop=0;
+    }
+    function closeEssoPlan(){
+        if(!ep('Dialog').open)return;
+        ep('Dialog').close();ep('Form').reset();ep('Lines').replaceChildren();epOriginal=null;
+    }
+    function addEssoLine(row){
+        const field=ep('Template').content.firstElementChild.cloneNode(true);
+        field.dataset.id=row?.id||crypto.randomUUID();
+        if(row){
+            field.querySelector('.epOwner').value=row.owner;
+            field.querySelector('.epAmount').value=(row.cents/100).toFixed(2);
+            field.querySelector('.epPurpose').value=row.purpose;
+            field.querySelector('.epWhere').value=row.where;
+        }
+        field.querySelector('button').onclick=()=>{
+            field.remove();updateEssoBalance();ep('Add').focus({preventScroll:true});
+        };
+        ep('Lines').append(field);
+        if(!row){
+            updateEssoBalance();
+            field.scrollIntoView({block:'start'});
+            field.querySelector('select').focus({preventScroll:true});
+        }
+    }
+    function updateEssoBalance(){
+        let allocated=0;
+        Array.from(ep('Lines').children).forEach((field,i)=>{
+            field.querySelector('legend').textContent='Allocation '+(i+1);
+            allocated+=epCents(field.querySelector('.epAmount'));
+        });
+        const left=epCents(ep('Total'))-allocated;
+        ep('Balance').replaceChildren(epText('span',financeExpenseMoney(allocated)+' allocated'),
+            epText('b',financeExpenseMoney(Math.abs(left))+(left<0?' over total':' left to assign')));
+        ep('Balance').dataset.over=String(left<0);
+        ep('Save').disabled=left<0;
+        ep('Error').textContent='';
+    }
+    function saveEssoPlan(event){
+        event.preventDefault();
+        const lines=Array.from(ep('Lines').children,field=>({
+            id:field.dataset.id,owner:field.querySelector('.epOwner').value,
+            cents:epCents(field.querySelector('.epAmount')),
+            purpose:field.querySelector('.epPurpose').value.trim(),where:field.querySelector('.epWhere').value.trim()
+        }));
+        const plan={id:epOriginal?.id||crypto.randomUUID(),name:ep('Name').value.trim(),totalCents:epCents(ep('Total')),lines};
+        if(!epValid(plan)){ep('Error').textContent='Check the plan name, amounts, purposes and destinations.';return}
+        persistEssoPlan(epOriginal,plan);
+    }
+    async function persistEssoPlan(original,plan){
+        if(!financeAuthUser)return;
+        const user=financeAuthUser.id,data=getPrivateAccountData(),plans=epPlans(data);
+        const error=ep(plan?'Error':'Status');
+        const index=original?plans.findIndex(p=>p.id===original.id):-1;
+        if(original&&(index<0||financeStableStringify(plans[index])!==financeStableStringify(original))){
+            error.textContent='This plan changed elsewhere. Reopen it to see the latest version.';return;
+        }
+        if(!original)plans.unshift(plan);
+        else if(plan)plans[index]=plan;
+        else plans.splice(index,1);
+        data.essoPlans=plans;
+        // saveData commits locally before starting the shared cloud write.
+        const saving=saveData(data,true);
+        const saved=epPlans(getPrivateAccountData()).find(p=>p.id===(plan||original).id);
+        if(plan?financeStableStringify(saved)!==financeStableStringify(plan):!!saved){
+            error.textContent='Could not save on this device. Check storage and try again.';return;
+        }
+        if(plan)closeEssoPlan();
+        render();
+        ep('Status').textContent='Saved on this device. Syncing…';
+        const ok=await saving.catch(()=>false);
+        if(financeAuthUser?.id===user)ep('Status').textContent=ok?(plan?'Plan saved.':'Plan deleted.'):'Saved on this device. Check Cloud Sync in Settings.';
+    }
+
     function renderEssoView(searchTerm = '') {
         const essoListEl = document.getElementById('essoItemList');
         const data = getStoredData();
+        renderEssoPlans(data);
         let items = data.esso || [];
 
         const lowerSearch = searchTerm.toLowerCase();
@@ -8173,7 +8365,7 @@ html[data-finance-ui]{
         if(document.getElementById('mainCalendarView')?.style.display==='block')financeRenderBillsCalendar(data);
         const selectedMonth = monthPicker.value;
         const monthEntries=Object.values(data.months||{}).reduce((n,m)=>n+['his','her','hisPay','herPay'].reduce((a,k)=>a+(Array.isArray(m?.[k])?m[k].length:0),0),0);
-        const otherEntries=['esso','paymentPlans','payFourPlans','purchasePlans'].reduce((n,k)=>n+(Array.isArray(data[k])?data[k].length:0),0);
+        const otherEntries=['esso','essoPlans','paymentPlans','payFourPlans','purchasePlans'].reduce((n,k)=>n+(Array.isArray(data[k])?data[k].length:0),0);
         const allocEntries=['his','her'].reduce((n,k)=>n+(data.allocations?.[k]?.length||0),0);
         const expenseEntries=Array.isArray(data.monthlyExpenses)?data.monthlyExpenses.length:0;
         document.getElementById('masterDataSummary').textContent=`${monthEntries+otherEntries+allocEntries+expenseEntries} saved entries across all pages · ${Object.keys(data.months||{}).length} months · 1 combined JSON backup`;
@@ -8418,7 +8610,7 @@ html[data-finance-ui]{
                     const selected=masterData.financeProfiles[financeActiveProfile(masterData)];
                     for(const field of financeProfileFields)masterData[field]=financeClone(selected[field]);
                 }
-                if (imported.months || imported.esso || imported.paymentPlans || imported.payFourPlans || imported.purchasePlans || imported.allocations) {
+                if (imported.months || imported.essoPlans || imported.esso || imported.paymentPlans || imported.payFourPlans || imported.purchasePlans || imported.allocations) {
                     if (imported.months) {
                         if (!masterData.months) masterData.months = {};
                         Object.keys(imported.months).forEach(mKey => {
@@ -8433,6 +8625,10 @@ html[data-finance-ui]{
                                 existM.herPay = mergeById(existM.herPay || [], impM.herPay || []);
                             }
                         });
+                    }
+                    if(imported.essoPlans){
+                        if(!Array.isArray(imported.essoPlans)||!imported.essoPlans.every(epValid))throw new Error('Invalid ESSO plan in backup.');
+                        masterData.essoPlans=mergeById(masterData.essoPlans||[],imported.essoPlans);
                     }
                     if (imported.esso) masterData.esso = mergeById(masterData.esso || [], imported.esso);
                     if (imported.paymentPlans && !imported.financeProfiles) masterData.paymentPlans = mergeById(masterData.paymentPlans || [], imported.paymentPlans);
@@ -8594,7 +8790,7 @@ html[data-finance-ui]{
         financeGuideShownThisLogin=false;
         financeAuthEpoch++;
         closeDrawer();
-        financeCloseExpenseDialog(true);
+        financeCloseExpenseDialog(true);closeEssoPlan();ep('Status').textContent='';
         document.body.classList.remove('finance-authenticated');
         financeAuthUser=null;financeAuthProfile=null;
         financeRenderOwed();
@@ -8619,7 +8815,7 @@ html[data-finance-ui]{
             queueMicrotask(()=>{
                 if(event==='PASSWORD_RECOVERY') {
                     financeRecoveryFlow=true;
-                    financeCloseExpenseDialog(true);
+                    financeCloseExpenseDialog(true);closeEssoPlan();ep('Status').textContent='';
         document.body.classList.remove('finance-authenticated');
                     showAuthPanel('new-password');
                     authMessage('Recovery link verified. Set a new password to continue.');
@@ -9619,6 +9815,58 @@ html.expense-open,html.expense-open body{overflow:hidden!important;overscroll-be
  #financeExpenseDialog .expense-dialog-heading,#financeExpenseDialog .expense-footer{padding-block:4px}
  #expensePeriod{display:none}
 }
+</style>
+<style id="essoPlanStyle">
+html:has(#epDialog[open]),body:has(#epDialog[open]){overflow:hidden;overscroll-behavior:none}
+#epDialog:not([open]),#epError:empty,#epStatus:empty{display:none!important}
+#epDialog[open]{display:block;position:fixed;inset:0;margin:auto;width:min(620px,calc(100% - 20px));max-height:none;padding:0;overflow:hidden;border:1px solid var(--hf-line);background:var(--card-bg);color:var(--text)}
+#epDialog::backdrop{background:#0008;backdrop-filter:blur(8px)}
+#epForm{display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:min(860px,calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));gap:0;margin:0;padding:0}
+#epForm :is(header,footer){position:static;display:block;flex:none;background:var(--hf-material);padding:12px var(--hf-pad);margin:0;border:0;border-radius:0}
+#epForm header.epBar{display:flex;border-bottom:1px solid var(--hf-line)}
+#epForm footer{border-top:1px solid var(--hf-line)}
+#epScroll{padding:var(--hf-pad);overflow:auto;overscroll-behavior:contain;scroll-padding:var(--hf-gap)}
+:is(#epPanel,#epDialog) *{min-width:0;overflow-wrap:anywhere;box-sizing:border-box}
+:is(#epPanel,#epDialog) :is(h2,h3){font-size:1.2rem;margin:0;color:var(--text);text-transform:none}
+:is(#epPanel,#epDialog) button{width:auto;min-height:var(--hf-hit);cursor:pointer;white-space:normal}
+:is(#epPanel,#epDialog) .epBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#epForm .epFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--hf-gap)}
+#epForm label{display:grid;gap:6px;color:var(--text-muted);font-size:var(--hf-small);font-weight:550}
+#epForm :is(input,select){display:block;width:100%;margin:0;background:var(--bg);border:1px solid var(--hf-line);border-radius:var(--hf-inner);color:var(--text);min-height:var(--hf-hit);padding:10px;font-size:max(1rem,16px)}
+#epForm fieldset{margin:var(--hf-pad) 0 0;padding:0;border:0;border-top:1px solid var(--hf-line)}
+#epForm legend{float:left;width:100%;margin:var(--hf-gap) 0;font-weight:600}
+#epForm fieldset .epFields{clear:both}
+#epForm .epRemove,#epPanel .epDelete{color:var(--urgent);background:none;border:0;padding:0;font-size:var(--hf-small);box-shadow:none}
+#epForm .epRemove{display:block;margin:4px 0 0 auto}
+#epForm #epSave{flex:1;background:var(--hf-action);color:white}
+#epBalance{margin-bottom:10px;font-size:var(--hf-small)}
+#epError,#epBalance[data-over=true]{color:var(--urgent)}
+#epPanel p,#epPanel small,#epBalance span{color:var(--text-muted);font-size:var(--hf-small);line-height:1.5}
+#epPanel p{margin:10px 0 0}
+#epPanel article{border-top:1px solid var(--hf-line);margin-top:var(--hf-pad);padding-top:var(--hf-pad)}
+#epPanel .epTotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--hf-gap);margin:var(--hf-gap) 0}
+#epPanel .epTotals b{display:block;font-size:clamp(1rem,2vw,1.4rem);font-variant-numeric:tabular-nums}
+#epPanel .epTotals div:last-child b{color:var(--savings)}
+#epPanel .epTotals div[data-over=true] b{color:var(--urgent)}
+#epPanel .epGroup{padding:10px 0;border-top:1px solid var(--hf-line)}
+#epPanel .epEntry{font-size:var(--hf-small);margin-top:10px}
+#epPanel .epEntry small{display:block}
+#epPanel .epGroup[data-owner=his] strong{color:var(--accent-his)}
+#epPanel .epGroup[data-owner=her] strong{color:var(--accent-hers)}
+#epPanel .epGroup[data-owner=combined] strong{color:var(--accent-combined)}
+@media(max-width:500px){
+ #epForm .epFields{grid-template-columns:minmax(0,1fr)}
+ #epPanel .epTotals{grid-template-columns:1fr;gap:6px}
+ #epPanel .epTotals div{display:flex;justify-content:space-between;gap:8px}
+}
+@media(max-height:450px){#epForm :is(header,footer){padding-block:4px}}
+#epForm header.epBar{flex-direction:row;flex-wrap:nowrap}
+#epForm header button{font-size:1.25rem;min-width:var(--hf-hit);padding:0}
+#epPanel #epJump{display:block;color:var(--accent-his);font-size:var(--hf-small);background:none;box-shadow:none;border:0;padding:0}
+#epScheduled{scroll-margin-top:var(--hf-pad)}
+#epPanel .epGroup .epEntry:only-child{margin:0}
+#epPanel #epJump[hidden]{display:none}
+#epScheduled{font-size:1.2rem;margin:var(--hf-pad) 0 var(--hf-gap)}
 </style>
 </body>
 </html>
