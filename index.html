@@ -2831,6 +2831,13 @@ html[data-finance-ui]{
   </div>
   <button type="button" id="epJump" onclick="document.getElementById('epScheduled').scrollIntoView()">Jump to payment schedule ↓</button>
   <p id="epStatus" role="status"></p>
+  <section id="epFlow" aria-labelledby="epFlowTitle">
+    <div class="epBar"><h3 id="epFlowTitle">Where the money goes</h3>
+      <select id="epScope" aria-label="Show allocations for" onchange="renderEssoFlow(getStoredData())"></select>
+    </div>
+    <div class="epTotals" id="epAmounts" aria-live="polite"></div>
+    <div id="epDestinations"></div>
+  </section>
   <div id="epList"></div>
 </section>
 <dialog id="epDialog" aria-labelledby="epTitle" class="finance-guide-panel">
@@ -6702,11 +6709,61 @@ html[data-finance-ui]{
                 &&label(x.purpose)&&label(x.where)&&amount(x.cents))&&epSum(plan.lines)<=plan.totalCents);
     }
     let epOriginal=null;
+    // Derive the breakdown from the same saved lines as the plan editor.
+    function renderEssoFlow(data){
+        const plans=epPlans(data).filter(epValid),scope=ep('Scope'),money=financeExpenseMoney;
+        const selected=plans.some(p=>p.id===scope.value)?scope.value:'';
+        const options=[new Option('All plans',''),...plans.map(p=>new Option(p.name,p.id))];
+        scope.replaceChildren(...options);
+        scope.value=plans.length>1?selected:'';
+        scope.hidden=plans.length<2;
+        const groups=new Map();
+        let total=0,allocated=0;
+        for(const plan of plans){
+            if(scope.value && plan.id!==scope.value)continue;
+            total+=plan.totalCents;
+            for(const row of plan.lines){
+                const name=row.where.trim().replace(/\s+/g,' '),key=name.toLowerCase();
+                if(!groups.has(key))groups.set(key,{name,key,cents:0,entries:[]});
+                const group=groups.get(key);
+                group.entries.push({plan:plan.name,row});
+                group.cents+=row.cents;
+                allocated+=row.cents;
+            }
+        }
+        const amounts=ep('Amounts'),dest=ep('Destinations');
+        const expanded=new Set(Array.from(dest.querySelectorAll('details[open]'),d=>d.dataset.key));
+        amounts.replaceChildren();dest.replaceChildren();
+        for(const [label,cents] of [['Plan total',total],['Allocated',allocated],['Left to assign',total-allocated]]){
+            const cell=document.createElement('div');
+            cell.append(epText('small',label),epText('b',money(cents)));amounts.append(cell);
+        }
+        if(plans.length!==epPlans(data).length)dest.append(epText('p','Totals exclude plans that need review.'));
+        if(!groups.size)dest.append(epText('p',plans.length?'Add an allocation to a plan to see its destination here.':'Create a plan to start allocating money.'));
+        for(const group of [...groups.values()].sort((a,b)=>b.cents-a.cents||a.name.localeCompare(b.name))){
+            const detail=document.createElement('details'),summary=document.createElement('summary');
+            detail.dataset.key=group.key;detail.open=expanded.has(group.key);
+            const info=epText('div','','epBar');
+            info.append(epText('strong',group.name),epText('b',money(group.cents)));
+            const track=epText('div','','epTrack'),fill=document.createElement('div');
+            fill.style.width=100*group.cents/total+'%';track.append(fill);
+            const caption=epText('small',new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:1}).format(group.cents/total)
+                +' of total · '+group.entries.length+(group.entries.length===1?' allocation':' allocations'));
+            summary.append(info,track,caption);detail.append(summary);
+            for(const {plan,row} of group.entries){
+                const line=epText('div','','epBar epAllocation'),label=epText('span',row.purpose);
+                label.append(epText('small',epOwners[row.owner]+' · '+plan));
+                line.append(label,epText('b',money(row.cents)));detail.append(line);
+            }
+            dest.append(detail);
+        }
+    }
     function renderEssoPlans(data){
+        renderEssoFlow(data);
         const list=ep('List'),money=financeExpenseMoney;
         ep('Jump').hidden=!epPlans(data).length;
         list.replaceChildren();
-        if(!epPlans(data).length)list.append(epText('p','Set a total and decide where His, Hers and Combined funds will go.'));
+        
         for(const plan of epPlans(data)){
             if(!epValid(plan)){
                 list.append(epText('p','A plan needs review. Check your household backup before editing.'));
@@ -9867,6 +9924,22 @@ html:has(#epDialog[open]),body:has(#epDialog[open]){overflow:hidden;overscroll-b
 #epPanel .epGroup .epEntry:only-child{margin:0}
 #epPanel #epJump[hidden]{display:none}
 #epScheduled{font-size:1.2rem;margin:var(--hf-pad) 0 var(--hf-gap)}
+</style>
+<style>
+#epFlow{margin-top:var(--hf-gap);padding-top:var(--hf-pad);border-top:1px solid var(--hf-line);font-variant-numeric:tabular-nums}
+#epFlow #epScope{width:auto;max-width:min(100%,20rem);min-height:var(--hf-hit);font-size:1rem;background:var(--bg);color:var(--text);border:1px solid var(--hf-line);border-radius:var(--hf-inner);padding:8px}
+#epScope[hidden]{display:none!important}
+#epDestinations details{border-top:1px solid var(--hf-line);padding:0;margin:0}
+#epDestinations summary{cursor:pointer;list-style:none;padding:12px 24px 12px 0;position:relative}
+#epDestinations summary::-webkit-details-marker{display:none}
+#epDestinations summary::after{content:"";position:absolute;right:6px;top:calc(50% - 5px);width:8px;height:8px;border:solid var(--text-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+#epDestinations details[open] summary::after{transform:rotate(45deg)}
+#epDestinations .epTrack{height:6px;border-radius:6px;background:var(--hf-line);margin:8px 0 4px;overflow:hidden}
+#epDestinations .epTrack div{height:100%;background:var(--accent-his);border-radius:inherit}
+#epDestinations .epAllocation{padding:10px 24px 10px 0;font-size:var(--hf-small);border-top:1px solid var(--hf-line)}
+#epDestinations small{display:block}
+#epDestinations .epBar{flex-wrap:nowrap}
+#epDestinations b{flex-shrink:0;max-width:55%;text-align:right}
 </style>
 </body>
 </html>
