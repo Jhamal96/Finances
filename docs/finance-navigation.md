@@ -55,3 +55,8 @@ The native shells load their existing hosted finance origins. They need the matc
 | Downloads | Mock tiles and duplicate dashboard links distracted from platform selection. Prioritize the device options and carry over the appearance preference. |
 
 The web build uses inline styles in all three documents to preserve the existing standalone distribution. Keep the household-design style and data-ajd-appearance-v2 script synchronized. The custom domain also serves Welcome and Downloads through the shared ajd-download-pages Worker.
+
+## December 23 dashboard review
+
+- Home. Equal weight totals made the amount left hard to find. Lead with income less planned outflow, separate purchases by owner and show six selectable months with exact values. Recent expenses and upcoming dues have separate destinations. Purchases do not change the planned surplus.
+- Add and edit expense. Long payment controls and automatic keyboard focus shifted the form sideways. Constrain fields, anchor the actions, shorten the payment labels and keep one vertical scrolling area. Home starts with Together and the dashboard month. The Expenses screen keeps its own month and owner selection.
