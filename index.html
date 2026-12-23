@@ -14,12 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Finance Tracker">
 
-    <!-- Supabase JS Client CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
-    <!-- Tesseract OCR Engine CDN for Document Image Scanning -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
+    <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
     <!-- Installable web app. Upload manifest, SW, and both icon files together with this HTML. -->
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./icon-192.png">
@@ -1437,49 +1432,24 @@
         })();
     </script>
 
-<!-- AJD opening animation: decorative and never blocks the page. -->
 <style>
-:root{--ajd-open-bg:#f3f8f7;--ajd-open-glow:#cfebe3;--ajd-open-accent:#4d9d86;--ajd-open-ink:#223d39;}
-@media(prefers-color-scheme:dark){
-  :root:not([data-theme="light"]):not([data-appearance="light"]){--ajd-open-bg:#101a1c;--ajd-open-glow:#4d9d8644;--ajd-open-ink:#f2f4f7;}
-}
-:root[data-theme="dark"],:root[data-appearance="dark"],:root.dark{--ajd-open-bg:#101a1c;--ajd-open-glow:#4d9d8644;--ajd-open-ink:#f2f4f7;}
-:root[data-theme="ultra-dark"],:root[data-theme="ultra"],:root[data-appearance="ultra-dark"],:root.ultra-dark{--ajd-open-bg:#050505;--ajd-open-glow:#4d9d8633;--ajd-open-ink:#f5f5f5;}
-.ajd-opening{display:none;}
-html.ajd-opening-enabled .ajd-opening{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 36%,var(--ajd-open-glow),transparent 43%),var(--ajd-open-bg);color:var(--ajd-open-ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;animation:ajd-opening-exit 1.55s ease forwards;}
-.ajd-opening-inner{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:min(90vw,480px);padding:24px;animation:ajd-opening-rise .68s cubic-bezier(.2,.8,.2,1) both;}
-.ajd-opening-art{position:relative;display:grid;place-items:center;width:116px;height:116px;margin-bottom:22px;}
-.ajd-opening-art:before,.ajd-opening-art:after{content:"";position:absolute;inset:4px;border:1px solid var(--ajd-open-accent);border-radius:37%;opacity:.18;animation:ajd-opening-orbit 1.4s ease-out both;}
-.ajd-opening-art:after{inset:-6px;border-radius:42%;opacity:.10;animation-delay:.08s;}
-.ajd-opening-mark{position:relative;display:grid;place-items:center;width:86px;height:86px;border-radius:25px;background:var(--ajd-open-bg);box-shadow:0 14px 36px #0002;overflow:hidden;animation:ajd-opening-mark .8s cubic-bezier(.2,.8,.2,1) both;}
-.ajd-opening-fallback{font-weight:850;font-size:22px;letter-spacing:-.07em;color:var(--ajd-open-accent);}
-.ajd-opening-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--ajd-open-bg);}
-.ajd-opening-mark svg{width:50px;height:50px;stroke:var(--ajd-open-accent);}
-.ajd-opening-name{font-size:clamp(22px,5vw,31px);font-weight:800;line-height:1.12;letter-spacing:-.045em;}
-.ajd-opening-caption{margin-top:9px;opacity:.68;font-size:13px;line-height:1.4;}
-.ajd-opening-dots{display:flex;gap:6px;margin-top:21px;color:var(--ajd-open-accent);}
-.ajd-opening-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.34;animation:ajd-opening-dot .8s ease-in-out infinite alternate;}
-.ajd-opening-dots i:nth-child(2){animation-delay:.13s}.ajd-opening-dots i:nth-child(3){animation-delay:.26s}
-@keyframes ajd-opening-exit{0%,68%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
-@keyframes ajd-opening-rise{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:translateY(0)}}
-@keyframes ajd-opening-mark{from{opacity:0;transform:scale(.87) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(0)}}
-@keyframes ajd-opening-orbit{from{opacity:0;transform:scale(.8) rotate(-12deg)}to{transform:scale(1) rotate(8deg)}}
-@keyframes ajd-opening-dot{to{opacity:1;transform:translateY(-3px)}}
-@media(prefers-reduced-motion:reduce),print{html.ajd-opening-enabled .ajd-opening{display:none!important;}}
+#financeLaunch{display:none}
+html.finance-opening{overflow:hidden}
+html.finance-opening body>:not(#financeLaunch){visibility:hidden!important}
+html.finance-opening #financeLaunch{display:grid;place-items:center;position:fixed;inset:0;z-index:2147483647;overflow:auto;text-align:center;background:var(--bg);color:var(--text);padding:var(--hf-pad);font-family:var(--hf-font)}
+#financeLaunch svg{display:block;margin:0 auto 24px;width:clamp(80px,22vw,112px);height:auto}
+#financeLaunch h1{background:none;-webkit-text-fill-color:currentColor;font-size:var(--hf-title);margin:0;color:var(--text)}
+#financeLaunch p{margin:12px auto 0;font-size:1rem;color:var(--text-muted);line-height:1.5}
+#financeLaunch button{margin:20px auto 0;width:auto;min-height:var(--hf-hit)}
+#financeLaunch button[hidden]{display:none}
+#financeLaunch .launchTrack{width:min(56vw,216px);height:4px;margin:26px auto 0;background:var(--hf-line);border-radius:4px;overflow:hidden}
+#financeLaunch .launchTrack div{width:40%;height:100%;border-radius:inherit;background:var(--accent-his);animation:financeWait 1.25s ease-in-out infinite alternate}
+#financeLaunch .launchLine{stroke-dasharray:100;animation:financeDraw .65s ease-out}
+@keyframes financeWait{from{transform:translateX(0)}to{transform:translateX(150%)}}
+@keyframes financeDraw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){#financeLaunch .launchLine,#financeLaunch .launchTrack div{animation:none}#financeLaunch .launchTrack{display:none}}
+@media print{#financeNav,.header-controls,#financeLaunch{display:none!important}}
 </style>
-<script>
-(function(){
-  try {
-    if ((window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || /Electron\//i.test(navigator.userAgent)) return;
-    if (document.referrer && new URL(document.referrer).origin === location.origin) return;
-    document.documentElement.classList.add('ajd-opening-enabled');
-  } catch (_) { /* The page works normally if the optional animation cannot start. */ }
-})();
-</script>
-
-
-
-
 <style id="household-design">
 /* Household Finance — shared page, form, and sheet styles */
 html[data-finance-ui]{
@@ -1499,7 +1469,7 @@ html[data-finance-ui]{
  html[data-finance-ui] body{min-height:100dvh}
  html[data-finance-ui] :is(button,input,select,textarea){font-family:inherit}
  html[data-finance-ui] :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--accent-his);outline-offset:3px}
- html[data-finance-ui] .ajd-opening{--ajd-open-bg:var(--bg);--ajd-open-ink:var(--text);--ajd-open-accent:var(--accent-his);--ajd-open-glow:var(--card-border)}
+
  html[data-finance-ui] :is(.auth-card,.finance-guide-panel,.modal-content,.picker-card,.expense-dialog,.settings-card,.finance-todo-card,.finance-profile-card,.finance-profile-switcher,.expense-panel,.expense-toolbar,.expense-stat,.income-card,.upcoming-card,.form-card,.category-card,.plan-card,.allocation-card,.esso-card,.summary-grid,.date-info-bar,.finance-calendar-toolbar,.finance-install-card,.finance-profile-item,.recognized,.option,.platform,.feature,.privacy,.wizard .footer,.auth-modes,.finance-calendar-summary){
   color:var(--text);border:1px solid var(--hf-line);border-radius:var(--hf-radius);background:var(--hf-material);box-shadow:var(--hf-highlight);
   -webkit-backdrop-filter:var(--hf-filter);backdrop-filter:var(--hf-filter);min-width:0;overflow-wrap:anywhere}
@@ -1724,14 +1694,34 @@ html[data-finance-ui]{
             <button class="btn-secondary" id="financeExpenseDialogCancel" type="button" onclick="financeCloseExpenseDialog()">Cancel</button>
           </div>
       </dialog>
-<div class="ajd-opening" aria-hidden="true"><div class="ajd-opening-inner">
-  <div class="ajd-opening-art"><div class="ajd-opening-mark"><span class="ajd-opening-fallback">$</span><img src="/icon-192.png" alt="" onerror="this.style.display='none'"></div></div>
-  <div class="ajd-opening-name">Household Finance</div>
-  <div class="ajd-opening-caption">A clearer picture, together.</div>
-  <div class="ajd-opening-dots"><i></i><i></i><i></i></div>
-</div></div>
-
-
+<div id="financeLaunch">
+  <div>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect x="2" y="2" width="96" height="96" rx="24" fill="var(--card-bg)" stroke="var(--accent-combined)" stroke-width="2"/>
+      <path class="launchLine" pathLength="100" d="M16 72 37 51 54 59 84 28" fill="none" stroke="var(--accent-his)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="var(--accent-hers)"><circle cx="16" cy="72" r="3.6"/><circle cx="37" cy="51" r="3.6"/><circle cx="54" cy="59" r="3.6"/><circle cx="84" cy="28" r="3.6"/></g>
+    </svg>
+    <h1>Household Finance</h1>
+    <p id="launchStatus" role="status">Opening your dashboard…</p>
+    <div class="launchTrack" aria-hidden="true"><div></div></div>
+    <button id="launchRetry" class="btn-secondary" type="button" onclick="location.reload()" hidden>Try again</button>
+  </div>
+</div>
+<script>
+document.documentElement.classList.add('finance-opening');
+function financeLaunchStatus(message){
+    document.getElementById('launchStatus').textContent=message;
+}
+function financeLaunchRetry(){
+    financeLaunchStatus('Taking longer than usual. Check your connection.');
+    document.getElementById('launchRetry').hidden=false;
+}
+const financeLaunchTimer=setTimeout(financeLaunchRetry,12000);
+function finishFinanceLaunch(){
+    clearTimeout(financeLaunchTimer);
+    document.documentElement.classList.remove('finance-opening');
+}
+</script>
 <div id="financeAuthGate" aria-labelledby="financeAuthTitle">
   <div class="auth-card">
     <div class="auth-logo"><img src="/icon-192.png" alt=""><span id="financeAuthTitle">Household Finance</span></div>
@@ -2450,14 +2440,34 @@ html[data-finance-ui]{
             </div>
     <div class="unified-data-status">
       <div><strong>🗂 One secure account finance database</strong><small id="masterDataSummary">Dashboard · Allocation · ESSO · Plans · Pay in 4 · Purchases — all saved together</small></div>
-      <button type="button" class="btn-secondary" onclick="exportUnifiedBackup()">📦 Save All Pages (1 JSON)</button>
+      <button type="button" class="btn-secondary" id="exportBtn">📦 Save All Pages (1 JSON)</button>
     </div>
 
             <div class="settings-button-row">
                 <button type="button" class="btn-secondary" onclick="document.getElementById('importFileInput').click()">Import JSON Backup</button>
             </div>
+            <input type="file" id="importFileInput" accept=".json" hidden onchange="handleJSONImport(event)">
             <div class="settings-button-row"><button type="button" class="btn-secondary" id="financeLegacyImportBtn" onclick="financeImportOldDeviceData()" hidden>Import Old Device Data (This Browser)</button></div>
             <p class="settings-muted-note">Your downloaded backup is a snapshot; it won't update automatically. Keep the file private and outside your public GitHub repository.</p>
+        </div>
+        <div class="settings-card" id="financePageTools">
+            <div class="settings-card-heading"><h3>Print and monthly rollover</h3></div>
+            <label for="financePrintView">Page to print</label>
+            <div class="settings-button-row">
+                <select id="financePrintView">
+                    <option value="dashboard">Dashboard</option><option value="expenses">Expenses</option>
+                    <option value="calendar">Calendar</option><option value="esso">ESSO</option>
+                    <option value="allocation">Money allocation</option><option value="paymentPlan">Payment plans</option>
+                    <option value="payFour">Pay in 4</option><option value="purchasePlan">Purchase plan</option>
+                    <option value="todo">To-do list</option><option value="owed">What I owe</option>
+                    <option value="profiles">Profiles</option><option value="settings">Settings</option>
+                </select>
+                <button type="button" class="btn-secondary" onclick="printFinancePage()">Print / Save PDF</button>
+            </div>
+            <p class="settings-muted-note">Copy recurring items into the month selected on your dashboard.</p>
+            <div class="settings-button-row">
+                <button type="button" class="btn-secondary" onclick="forceRolloverCurrentMonth()">Roll over to <span id="rolloverMonth"></span></button>
+            </div>
         </div>
     </section>
 
@@ -3152,14 +3162,6 @@ html[data-finance-ui]{
         </div>
     </div>
 
-    <div class="actions">
-        <button class="btn-print" onclick="window.print()">Print / Save PDF</button>
-        <button class="btn-rollover" onclick="forceRolloverCurrentMonth()">Rollover Selected Month</button>
-        <button class="btn-secondary" onclick="handleManualRefresh()">Refresh From Cloud</button>
-        <button class="btn-import" onclick="document.getElementById('importFileInput').click()">Import JSON</button>
-        <button class="btn-secondary" id="exportBtn">📦 Download Everything (1 JSON)</button>
-        <input type="file" id="importFileInput" accept=".json" style="display: none;" onchange="handleJSONImport(event)">
-    </div>
 </div>
 
 <div class="picker-modal" id="calendarModal">
@@ -3394,6 +3396,7 @@ html[data-finance-ui]{
     <p style="margin-top:5px;font-size:.75rem;color:var(--text-muted);">In-app preview only — not a phone or system notification.</p>
     <button type="button" style="margin-top:10px;width:auto;min-height:34px;font-size:.8rem;padding:5px 10px;" onclick="this.parentNode.style.display='none'">Dismiss</button>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
     // Install UX works before login and from Settings. Browser toolbar promotions
     // are controlled by the browser; do NOT suppress its default install UI.
@@ -5414,7 +5417,19 @@ html[data-finance-ui]{
         }
     }
 
+    function printFinancePage(){
+        const page=document.getElementById('financePrintView').value;
+        if(page!=='settings')switchMainPage(page);
+        window.print();
+    }
     function switchMainPage(view, shouldSave = true) {
+        if(view==='settings'){
+            const previous=FINANCE_TAB_ALLOWED.find(key=>{
+                const node=document.getElementById('main'+key[0].toUpperCase()+key.slice(1)+'View');
+                return node&&getComputedStyle(node).display!=='none';
+            });
+            if(previous&&previous!=='settings')document.getElementById('financePrintView').value=previous;
+        }
         const dashboardView = document.getElementById('mainDashboardView');
         const allocationView = document.getElementById('mainAllocationView');
         const essoView = document.getElementById('mainEssoView');
@@ -6461,12 +6476,25 @@ html[data-finance-ui]{
         return null;
     }
 
+    let financeOcrReady;
+    function loadFinanceOcr(){
+        if(window.Tesseract)return Promise.resolve();
+        if(!financeOcrReady)financeOcrReady=new Promise((resolve,reject)=>{
+            const script=document.createElement('script');
+            script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            script.onload=resolve;
+            script.onerror=()=>{financeOcrReady=null;script.remove();reject(new Error('Scanner could not load. Check your connection.'))};
+            document.head.append(script);
+        });
+        return financeOcrReady;
+    }
     async function executeTextOCR(imageSource) {
         const statusEl = document.getElementById('scanStatusText');
         statusEl.style.display = 'block';
         statusEl.textContent = '🔍 Reading sheet rows, extracting ESSO Date and payment info...';
 
         try {
+            await loadFinanceOcr();
             const result = await Tesseract.recognize(imageSource, 'eng');
             const fullText = result.data.text;
             const lines = fullText.split('\n').map(l => l.trim()).filter(l => l.length > 2);
@@ -8467,6 +8495,7 @@ html[data-finance-ui]{
             const monthDateObj = new Date(selYear, selMonthNum - 1, 1);
             const monthNameStr = monthDateObj.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
             document.getElementById('selectedMonthDisplay').textContent = monthNameStr;
+            document.getElementById('rolloverMonth').textContent=monthNameStr;
         }
 
         const now = new Date();
@@ -8838,10 +8867,12 @@ html[data-finance-ui]{
         const epoch=financeAuthEpoch;
         document.body.classList.add('finance-authenticated');
         authMessage();
+        financeLaunchStatus('Loading your profile…');
         await financeLoadProfile();
         if(epoch!==financeAuthEpoch)return;
         await recoverFinanceMirror();
         if(epoch!==financeAuthEpoch)return;
+        financeLaunchStatus("Syncing household finances…");
         initialCloudLoad=syncFromCloud();
         const synced=await initialCloudLoad;
         if(epoch!==financeAuthEpoch)return;
@@ -8850,6 +8881,7 @@ html[data-finance-ui]{
         restoreFinanceTabView();
         initializeAllDateDisplays();
         render();
+        finishFinanceLaunch();
         queueMicrotask(()=>{financeMaybeShowTodoReminder();financeMaybeShowOwedReminder();});
         if(synced)await checkAndAutoRollover(initialMonthStr,false);
         if(epoch!==financeAuthEpoch)return;
@@ -8862,6 +8894,7 @@ html[data-finance-ui]{
         }
     }
     function financeExitAccount() {
+        finishFinanceLaunch();
         ++financeOwedReadEpoch;financeOwedCache=[];financeOwedPaymentHistory=[];financeOwedAccountId=null;
         financeOwedActivePayment=null;
         const paymentModal=financeOwedEl('financeOwedPaymentDialog');if(paymentModal)paymentModal.hidden=true;financeOwedLastCheck=0;
@@ -9245,7 +9278,17 @@ html[data-finance-ui]{
 
     // Bootstrap waits for verified user authentication. No finance cloud reads/writes
     // or automatic rollover run while signed out.
-    void initializeFinanceAuth();
+    financeLaunchStatus('Checking your session…');
+    initializeFinanceAuth().then(()=>{
+        // A SIGNED_IN event may already be restoring the dashboard.
+        if(!document.body.classList.contains('finance-authenticated'))finishFinanceLaunch();
+    }).catch(()=>{
+        if(document.body.classList.contains('finance-authenticated'))financeLaunchRetry();
+        else{
+            authMessage('Could not check your session. Check your connection and try signing in.','error');
+            finishFinanceLaunch();
+        }
+    });
 
 </script>
 
@@ -9418,7 +9461,7 @@ html[data-finance-ui]{
   nav.inert=open;
   document.querySelector('.container').inert=open;
   if(bridge){
-   const visible=document.body.classList.contains('finance-authenticated')&&!open&&!document.querySelector('dialog[open],.modal.active,.picker-modal.active,.finance-guide-overlay:not([hidden])');
+   const visible=!document.documentElement.classList.contains('finance-opening')&&document.body.classList.contains('finance-authenticated')&&!open&&!document.querySelector('dialog[open],.modal.active,.picker-modal.active,.finance-guide-overlay:not([hidden])');
    const msg=JSON.stringify({visible,index:open?4:primary.includes(view)?primary.indexOf(view):4,glass:!matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)').matches});
    if(last!==msg){try{bridge.postMessage(msg);last=msg;nav.classList.add('native')}catch{nav.classList.remove('native')}}
   }
@@ -9984,6 +10027,13 @@ html:has(#epDialog[open]),body:has(#epDialog[open]){overflow:hidden;overscroll-b
 #epDialog.epSingle fieldset{border:0}
 #epDialog.epSingle label:has(.epWhere),#epDialog.epSingle label:has(.epPurpose){grid-column:1/-1}
 @media(max-width:500px){#epPanel .epQuick{width:100%}}
+</style>
+<style>
+#financePageTools .settings-button-row{margin:10px 0;flex-wrap:wrap}
+#financePageTools :is(select,button){min-width:0;max-width:100%;flex:1 1 180px;min-height:var(--hf-hit)}
+#financePageTools select{font-size:1rem}
+#financePageTools label{font-size:var(--hf-small);color:var(--text-muted)}
+@media print{html[data-finance-ui] body.finance-authenticated #financeNav{display:none!important}}
 </style>
 </body>
 </html>
