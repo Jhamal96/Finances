@@ -1601,7 +1601,16 @@ html[data-finance-ui]{
  html[data-finance-ui] body .gradient{color:var(--accent-his);background:none;-webkit-text-fill-color:currentColor}
 }
 </style>
-</head>
+<style>
+#purchaseForm .productFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,auto);align-items:end;gap:12px}
+#purchaseForm .productFields:has(#purchasePriceInput){grid-template-columns:repeat(2,minmax(0,1fr))}
+#purchaseForm label:has(input:not([type=checkbox])){display:grid;gap:6px;min-width:0;font-weight:600;font-size:.9rem}
+#purchaseForm input:not([type=checkbox]),#productLookup{min-width:0;width:100%;min-height:44px}
+#purchaseSearchInfoBox{align-items:center;gap:12px;font-size:.9rem;color:var(--text-muted)}
+#productPreview,.purchase-item-row img{width:56px;height:56px;object-fit:contain;flex:none}
+.purchase-item-row>div,.purchase-item-row>div>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){#purchaseForm .productFields,#purchaseForm .productFields:has(#purchasePriceInput){grid-template-columns:minmax(0,1fr)}}
+</style></head>
 <body>
       <dialog id="financeExpenseDialog" class="expense-dialog finance-guide-panel" aria-modal="true" aria-labelledby="expenseFormTitle"
               oncancel="event.preventDefault();financeCloseExpenseDialog()" onkeydown="financeExpenseDialogKeydown(event)">
@@ -2010,7 +2019,7 @@ function finishFinanceLaunch(){
           <p>Record four-installment purchases, upcoming due dates, and what has already been paid.</p>
         </div></article>
         <article class="finance-guide-item"><span class="finance-guide-emoji" aria-hidden="true">🛒</span><div>
-          <h3>Purchase Plan & Wishlist</h3>
+          <h3>Purchase Plan</h3>
           <p>Plan purchases before spending, organize desired items, and track what you still want to buy.</p>
         </div></article>
         <article class="finance-guide-item"><span class="finance-guide-emoji" aria-hidden="true">📅</span><div>
@@ -2458,7 +2467,7 @@ function finishFinanceLaunch(){
                     <option value="dashboard">Dashboard</option><option value="expenses">Expenses</option>
                     <option value="calendar">Calendar</option><option value="esso">ESSO</option>
                     <option value="allocation">Money allocation</option><option value="paymentPlan">Payment plans</option>
-                    <option value="payFour">Pay in 4</option><option value="purchasePlan">Purchase plan</option>
+                    <option value="payFour">Pay in 4</option><option value="purchasePlan">Purchase Plan</option>
                     <option value="todo">To-do list</option><option value="owed">What I owe</option>
                     <option value="profiles">Profiles</option><option value="settings">Settings</option>
                 </select>
@@ -3088,17 +3097,16 @@ function finishFinanceLaunch(){
 <div data-finance-shared-banner hidden role="status" class="finance-shared-banner"></div>
         <div class="summary-grid">
             <div class="stat-card">
-                <h3>Wishlist Items</h3>
+                <h3>Planned items</h3>
                 <div class="amount" id="purchaseTotalItems" style="color: var(--accent-his);">0</div>
             </div>
             <div class="stat-card">
-                <h3>Total Wishlist Budget</h3>
+                <h3>Planned spending</h3>
                 <div class="amount" id="purchaseTotalBudget" style="color: var(--accent-combined);">$0.00</div>
             </div>
         </div>
 
         <div class="form-card">
-            <h3 style="color: var(--text); margin-bottom: 12px;">Purchase research</h3>
             <button class="btn-add finance-entry-open" id="financeEntryOpen_purchase" type="button" aria-haspopup="dialog" aria-controls="financeEntryDialog_purchase" aria-expanded="false" onclick="financeOpenEntryDialog('purchase')">＋ Add Purchase Item</button>
       <div class="finance-guide-overlay finance-entry-modal" id="financeEntryDialog_purchase" role="dialog" aria-modal="true" aria-labelledby="financeEntryTitle_purchase" hidden onkeydown="financeEntryDialogKeydown(event,'purchase')">
         <div class="finance-guide-panel">
@@ -3106,21 +3114,25 @@ function finishFinanceLaunch(){
             <button class="expense-dialog-close" type="button" onclick="financeCancelEntryDialog('purchase')" aria-label="Close form">×</button>
           </div>
           <div class="finance-guide-scroll"><form id="purchaseForm" class="income-form-grid" style="grid-template-columns: 1fr;" onsubmit="handlePurchaseSubmit(event)">
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
-                    <input type="text" id="purchaseNameInput" class="auto-cap" placeholder="Item Name" required>
-                    <input type="number" id="purchasePriceInput" step="0.01" min="0" placeholder="Price ($)" required>
-                    <input type="url" id="purchaseLinkInput" placeholder="Product Link (https://...)" onchange="performWebSearchForPurchase(this.value)">
+                <div class="productFields">
+                    <label>Product link (optional)
+                        <input type="url" id="purchaseLinkInput" placeholder="Paste a store link" maxlength="2048" autocapitalize="off" autocomplete="off">
+                    </label>
+                    <button id="productLookup" type="button" class="btn-secondary">Get details</button>
                 </div>
-
-                <div id="purchaseSearchInfoBox" style="display:none; background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 12px; padding: 14px; margin-top: 8px;">
-                    <h4 style="font-size: 0.9rem; color: var(--accent-his); margin-bottom: 4px;">🌐 Web Search & Product Info</h4>
-                    <p id="purchaseSearchInfoText" style="font-size: 0.85rem; color: var(--text-muted);">Fetching details...</p>
+                <div id="purchaseSearchInfoBox" style="display:none" role="status">
+                    <img id="productPreview" alt="Product preview" hidden referrerpolicy="no-referrer">
+                    <span id="purchaseSearchInfoText"></span>
                 </div>
-
+                <label>Item name<input type="text" id="purchaseNameInput" maxlength="250" required></label>
+                <div class="productFields">
+                    <label>Store<input type="text" id="purchasePlaceInput" maxlength="100"></label>
+                    <label>Price ($)<input type="number" id="purchasePriceInput" step="0.01" min="0" inputmode="decimal" required></label>
+                </div>
                 <div style="margin-top: 12px; border-top: 1px solid var(--card-border); padding-top: 12px;">
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600;">
                         <input type="checkbox" id="purchaseEnablePlanToggle" style="width: 20px; height: 20px; accent-color: var(--accent-combined);" onchange="togglePurchasePlanOptions(this)">
-                        Put on Payment Plan (Auto-populate Payment Page)
+                        Also create a payment plan
                     </label>
                 </div>
 
@@ -3139,7 +3151,7 @@ function finishFinanceLaunch(){
                         <option value="24">24 Installments</option>
                     </select>
                     <input type="text" id="purchaseRecipientInput" placeholder="Where to send money (Recipient)">
-                    <input type="text" id="purchasePlaceInput" placeholder="Name of place / Store">
+
                     <div class="custom-date-wrapper" onclick="openDateModal('purchaseStartDateInput')">
                         <div id="purchaseStartDateDisplay" class="custom-date-trigger">Start Date</div>
                         <input type="date" id="purchaseStartDateInput" style="display:none;" onchange="updateDateDisplay('purchaseStartDateInput', 'purchaseStartDateDisplay'); autoComputePurchaseEndDate();">
@@ -3157,7 +3169,7 @@ function finishFinanceLaunch(){
         </div>
 
         <div class="plan-card">
-            <h3 style="color: var(--text-muted); text-transform: uppercase; font-size: 0.85rem; margin-bottom: 12px;">Saved Purchase Items & Wishlist</h3>
+            <h3 style="color: var(--text-muted); text-transform: uppercase; font-size: 0.85rem; margin-bottom: 12px;">Saved purchases</h3>
             <div id="purchaseItemList">No purchase items scheduled.</div>
         </div>
     </div>
@@ -5540,7 +5552,7 @@ function finishFinanceLaunch(){
             monthCalendarBtn.style.display = 'none';
         } else if (view === 'purchasePlan') {
             purchasePlanView.style.display = 'block';
-            headerTitle.textContent = 'Purchase Plan & Wishlist';
+            headerTitle.textContent = 'Purchase Plan';
             navPurchasePlan.classList.add('active');
             monthCalendarBtn.style.display = 'none';
         } else {
@@ -7225,30 +7237,77 @@ function finishFinanceLaunch(){
 
     function autoComputePurchaseEndDate() {}
 
-    async function performWebSearchForPurchase(urlStr) {
-        if (!urlStr || !urlStr.startsWith('http')) return;
-        const infoBox = document.getElementById('purchaseSearchInfoBox');
-        const infoText = document.getElementById('purchaseSearchInfoText');
-        infoBox.style.display = 'block';
-        infoText.textContent = '🌐 Searching web...';
-
-        try {
-            const itemName = document.getElementById('purchaseNameInput').value || 'Product';
-            const res = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(itemName)}&format=json`);
-            const json = await res.json();
-
-            let summary = json.AbstractText || (json.RelatedTopics && json.RelatedTopics[0] && json.RelatedTopics[0].Text) || 'Product link verified.';
-            infoText.innerHTML = `<strong>Summary:</strong> ${summary}`;
-        } catch (e) {
-            infoText.textContent = '🌐 Link recorded successfully.';
-        }
+    function productURL(raw,photo=false){
+        try{
+            const u=new URL(raw);
+            if(!u.username&&!u.password&&(u.protocol==='https:'||(!photo&&u.protocol==='http:')))return u.href;
+        }catch{}
+        return '';
     }
+    function productText(v){return String(v??'').replace(/[<>]/g,'').trim()}
+    function productEscape(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+    (()=>{
+        const byId=id=>document.getElementById(id);
+        const form=byId('purchaseForm'),link=byId('purchaseLinkInput'),button=byId('productLookup'),
+              box=byId('purchaseSearchInfoBox'),status=byId('purchaseSearchInfoText'),image=byId('productPreview');
+        const fields={name:byId('purchaseNameInput'),store:byId('purchasePlaceInput'),price:byId('purchasePriceInput')};
+        let current,timer;
+        function clear(){
+            clearTimeout(timer);
+            current?.abort();current=null;
+            button.disabled=false;
+            box.style.display='none';status.textContent='';
+            image.hidden=true;image.removeAttribute('src');
+            for(const field of Object.values(fields)){
+                if(field.dataset.pulled===field.value)field.value='';
+                delete field.dataset.pulled;
+            }
+        }
+        for(const field of Object.values(fields))field.addEventListener('input',()=>delete field.dataset.pulled);
+        form.addEventListener('reset',()=>{clear();link.setCustomValidity('')});
+        image.onerror=()=>{image.hidden=true;image.removeAttribute('src')};
+        link.addEventListener('input',e=>{
+            clear();link.setCustomValidity('');
+            if(link.value&&!productURL(link.value))link.setCustomValidity('Use an https:// or http:// product link.');
+            if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop')timer=setTimeout(lookup,150);
+        });
+        link.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}};
+        button.onclick=lookup;
+        async function lookup(){
+            clear();
+            const url=productURL(link.value,true);
+            box.style.display='flex';
+            if(!url){status.textContent='Paste a public https:// product link to get details.';return}
+            const request=current=new AbortController();
+            const timeout=setTimeout(()=>request.abort(),12000);
+            button.disabled=true;status.textContent='Checking the store…';
+            try{
+                const response=await fetch('/api/purchase',{method:'POST',headers:{'Content-Type':'application/json'},
+                    credentials:'omit',body:JSON.stringify({url}),signal:request.signal});
+                if(current!==request)return;
+                if(response.status===422){status.textContent='This store isn’t supported yet. Enter the details below.';return}
+                if(!response.ok)throw Error();
+                const data=await response.json();
+                if(current!==request)return;
+                for(const [key,field] of Object.entries(fields)){
+                    const value=productText(data[key]);
+                    if(!field.value&&value){field.value=value;field.dataset.pulled=field.value}
+                }
+                const photo=productURL(data.photo,true);
+                if(photo){image.src=photo;image.hidden=false}
+                status.textContent=!data.name&&!data.price?'The store didn’t share product details. Enter them below.':
+                    !data.price?'Check the item and enter the price.':'Review the details and confirm the price before saving.';
+            }catch{
+                if(current===request)status.textContent='Couldn’t reach the store. Try again or enter the details below.';
+            }finally{clearTimeout(timeout);if(current===request)button.disabled=false}
+        }
+    })();
 
     function handlePurchaseSubmit(e) {
         e.preventDefault();
         const data = getStoredData();
 
-        const name = autoCapitalizeWords(document.getElementById('purchaseNameInput').value.trim());
+        const name = productText(document.getElementById('purchaseNameInput').value.trim());
         const price = parseFloat(document.getElementById('purchasePriceInput').value);
         const link = document.getElementById('purchaseLinkInput').value.trim();
         const enablePlan = document.getElementById('purchaseEnablePlanToggle').checked;
@@ -7257,7 +7316,9 @@ function finishFinanceLaunch(){
             id: `purchase_${Date.now()}_${Math.random().toString(36).substring(2,7)}`,
             name,
             price,
-            link,
+            link:productURL(link),
+            store:productText(document.getElementById('purchasePlaceInput').value),
+            photo:productURL(document.getElementById('productPreview').getAttribute('src'),true),
             isPaid: false,
             createdAt: new Date().toISOString().split('T')[0]
         };
@@ -7268,8 +7329,8 @@ function finishFinanceLaunch(){
         if (enablePlan) {
             const freq = document.getElementById('purchasePlanFreq').value;
             const duration = parseInt(document.getElementById('purchasePlanDuration').value, 10);
-            const recipient = autoCapitalizeWords(document.getElementById('purchaseRecipientInput').value.trim() || 'N/A');
-            const place = autoCapitalizeWords(document.getElementById('purchasePlaceInput').value.trim() || 'N/A');
+            const recipient = productText(document.getElementById('purchaseRecipientInput').value.trim() || 'N/A');
+            const place = productText(document.getElementById('purchasePlaceInput').value.trim() || 'N/A');
             const startDate = document.getElementById('purchaseStartDateInput').value || new Date().toISOString().split('T')[0];
             const endDate = computePlanEndDate(startDate, duration, freq);
 
@@ -7329,7 +7390,7 @@ function finishFinanceLaunch(){
 
         const lowerSearch = searchTerm.toLowerCase();
         if (lowerSearch) {
-            items = items.filter(i => i.name.toLowerCase().includes(lowerSearch) || i.price.toString().includes(lowerSearch));
+            items = items.filter(i => (i.name+' '+(i.store||'')).toLowerCase().includes(lowerSearch) || i.price.toString().includes(lowerSearch));
         }
 
         items.sort((a, b) => {
@@ -7347,13 +7408,15 @@ function finishFinanceLaunch(){
         }
 
         listEl.innerHTML = items.map(i => {
-            const linkHtml = i.link ? `<a href="${i.link}" target="_blank" style="color: var(--accent-his); font-size: 0.85rem; text-decoration: underline;">🔗 View Link</a>` : '';
+            const linkHtml = productURL(i.link) ? `<a href="${productEscape(productURL(i.link))}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-his); font-size: 0.85rem; text-decoration: underline;">View product</a>` : '';
             return `
                 <div class="purchase-item-row ${i.isPaid ? 'is-completed' : ''}">
                     <div style="display:flex; align-items:center; gap:12px;">
                         <input type="checkbox" class="purchase-checkbox" ${i.isPaid ? 'checked' : ''} onchange="togglePurchasePaid('${i.id}')" title="Mark as Paid">
+                        ${productURL(i.photo,true)?`<img src="${productEscape(productURL(i.photo,true))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">`:''}
                         <div>
-                            <strong>${i.name}</strong>
+                            <strong>${productEscape(i.name)}</strong>
+                            ${i.store?'<div class="item-meta">'+productEscape(i.store)+'</div>':''}
                             <div class="item-meta">
                                 <span>Price: <strong>$${i.price.toFixed(2)}</strong></span>
                                 ${linkHtml}
