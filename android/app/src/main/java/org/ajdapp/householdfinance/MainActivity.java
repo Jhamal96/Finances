@@ -20,7 +20,7 @@ import android.view.ViewGroup;
 import android.webkit.ValueCallback;
 
 public final class MainActivity extends Activity {
-    private static final String FINANCE_URL = "https://finances.jhamal16.workers.dev/";
+    private static final String FINANCE_URL = BuildConfig.FINANCE_URL;
     private WebView browser;
     private ProgressBar progress;
     private ValueCallback<Uri[]> pendingUpload;
@@ -158,7 +158,7 @@ public final class MainActivity extends Activity {
             if(layout.bottomMargin!=b-t){layout.bottomMargin=b-t; browser.setLayoutParams(layout);}
         });
         androidx.webkit.WebViewCompat.addWebMessageListener(browser,"financeTabs",
-            java.util.Collections.singleton("https://finances.jhamal16.workers.dev"),
+            java.util.Collections.singleton(FINANCE_URL.substring(0, FINANCE_URL.length() - 1)),
             (view,message,origin,mainFrame,reply) -> {
                 if (!mainFrame) return;
                 try {
@@ -177,6 +177,7 @@ public final class MainActivity extends Activity {
             });
     }
     private boolean isTrusted(Uri uri) {
+        if (uri.toString().startsWith(FINANCE_URL)) return true;
         String scheme = uri.getScheme(), host = uri.getHost();
         return "https".equalsIgnoreCase(scheme)
             && ("finances.jhamal16.workers.dev".equalsIgnoreCase(host)

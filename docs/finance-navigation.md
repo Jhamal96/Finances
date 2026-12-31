@@ -60,3 +60,12 @@ The web build uses inline styles in all three documents to preserve the existing
 
 - Home. Equal weight totals made the amount left hard to find. Lead with income less planned outflow, separate purchases by owner and show six selectable months with exact values. Recent expenses and upcoming dues have separate destinations. Purchases do not change the planned surplus.
 - Add and edit expense. Long payment controls and automatic keyboard focus shifted the form sideways. Constrain fields, anchor the actions, shorten the payment labels and keep one vertical scrolling area. Home starts with Together and the dashboard month. The Expenses screen keeps its own month and owner selection.
+
+## December 31 update prompt
+
+| Screen | What the no-ai-design-slop review flagged | Change |
+| --- | --- | --- |
+| Update prompt, all pages | A square pale-blue button and tighter corners did not match the app's other main actions, and the label wrapped at 320 pixels | Used the app's action blue and pill shape, and tightened Later so the label stays on one line |
+| Settings, App version | A version code would mean nothing to the household | Show the release date and one button |
+
+The prompt fades in over 200 ms, and does not move when reduced motion is on.

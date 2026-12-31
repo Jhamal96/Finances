@@ -7,6 +7,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Household Finance Dashboard</title>
+    <!-- Written by scripts/stamp-release.mjs -->
+    <meta name="finance-release" content="2f49b78a0bba">
 
     
     <meta name="mobile-web-app-capable" content="yes">
@@ -2269,6 +2271,15 @@ function finishFinanceLaunch(){
     <section id="mainSettingsView" class="finance-settings-view" style="display:none;" aria-labelledby="settingsPageTitle">
 
 
+        <div class="settings-card" id="financeAppVersion">
+          <div class="settings-card-heading">
+            <h3>App version</h3>
+            <p id="financeVersionStatus" role="status">Updates arrive over the internet, with nothing to reinstall.</p>
+          </div>
+          <div class="settings-button-row">
+            <button type="button" class="btn-secondary" id="financeVersionButton">Check for updates</button>
+          </div>
+        </div>
         <div class="settings-card" id="financeRecentUpdatesSettings">
           <div class="settings-card-heading">
             <h3>Recent Updates &amp; Complete History</h3>
@@ -10098,6 +10109,96 @@ html:has(#epDialog[open]),body:has(#epDialog[open]){overflow:hidden;overscroll-b
 #financePageTools label{font-size:var(--hf-small);color:var(--text-muted)}
 @media print{html[data-finance-ui] body.finance-authenticated #financeNav{display:none!important}}
 </style>
+<style>
+#financeUpdate{position:fixed;z-index:1090;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--hf-gap));
+ width:min(440px,calc(100% - 24px));box-sizing:border-box;display:flex;align-items:center;gap:8px;
+ padding:8px 8px 8px 16px;border-radius:30px;background:var(--card-bg);color:var(--text);
+ box-shadow:0 8px 28px #0004,inset 0 0 0 1px var(--hf-line);font-family:var(--hf-font);
+ transform:translateX(-50%);transition:opacity .2s cubic-bezier(.23,1,.32,1),transform .2s cubic-bezier(.23,1,.32,1)}
+body.finance-authenticated #financeUpdate{bottom:calc(var(--fn-height,120px) + var(--fn-safe) + 8px)}
+body.finance-authenticated:has(#financeNav.native) #financeUpdate{bottom:calc(var(--fn-height,120px) + 12px)}
+#financeUpdate[hidden]{display:none}
+#financeUpdate p{flex:1;min-width:0;margin:0;font-size:1rem;font-weight:650;line-height:1.35}
+#financeUpdate button{width:auto;min-height:var(--hf-hit);margin:0;padding:0 16px;border-radius:var(--hf-inner);font:650 1rem var(--hf-font);cursor:pointer}
+#financeUpdate #financeUpdateLater{background:none;border:0;color:var(--text-muted);padding:0 8px}
+#financeUpdate #financeUpdateNow{background:var(--hf-action);color:#fff;border-radius:22px;min-width:0;padding:0 16px!important}
+#financeUpdate button:active{opacity:.7}
+#financeUpdate button:disabled{opacity:.6;cursor:default}
+#financeUpdate :focus-visible{outline:2px solid var(--accent-his);outline-offset:2px}
+@starting-style{#financeUpdate{opacity:0;transform:translate(-50%,12px)}}
+@media(prefers-reduced-motion:reduce){@starting-style{#financeUpdate{transform:translateX(-50%)}}}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ @media(prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none){
+  #financeUpdate{background:color-mix(in srgb,var(--card-bg) 84%,transparent);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+ }
+}
+@media print{#financeUpdate{display:none!important}}
+</style>
+<div id="financeUpdate" role="status" hidden>
+  <p id="financeUpdateText">Update ready</p>
+  <button type="button" id="financeUpdateLater">Later</button>
+  <button type="button" class="btn-add" id="financeUpdateNow">Update</button>
+</div>
+<script>
+/* Over-the-air updates. Every installed app shows this page, so a new release only needs a reload.
+   version.json names the newest release, and the finance-release tag names the one on screen. */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const running=document.querySelector('meta[name="finance-release"]').content;
+ const bar=$('financeUpdate'),status=$('financeVersionStatus'),settingsButton=$('financeVersionButton');
+ const TRIED='finance_update_tried',GAP=60*1000;
+ let newest=null,later='',lastCheck=0,updating=false;
+ const day=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})};
+ const tried=()=>{try{return sessionStorage.getItem(TRIED)}catch{return ''}};
+ const available=()=>!!newest&&newest.version!==running;
+ function show(){
+  const date=newest?day(newest.released):'';
+  if(available()){
+   status.textContent=date?'An update from '+date+' is ready.':'An update is ready.';
+   settingsButton.textContent='Update now';
+  }else{
+   status.textContent=date?'You have the newest version, released '+date+'.':'You have the newest version.';
+   settingsButton.textContent='Check for updates';
+  }
+  // A release that did not load after one try stays in Settings instead of prompting again.
+  bar.hidden=!available()||later===newest.version||tried()===newest.version;
+ }
+ async function check(manual=false){
+  if(!running||updating||(!manual&&(document.hidden||Date.now()-lastCheck<GAP)))return;
+  lastCheck=Date.now();
+  if(manual){settingsButton.disabled=true;status.textContent='Checking…'}
+  try{
+   const response=await fetch('./version.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const found=await response.json();
+   if(typeof found?.version!=='string'||!found.version)throw new Error('Bad release file');
+   newest=found;show();
+  }catch(err){
+   lastCheck=0;
+   if(manual)status.textContent='Could not check for updates. Check your connection and try again.';
+  }finally{settingsButton.disabled=false}
+ }
+ const unsynced=()=>{try{return locallyUnsynced}catch{return false}};
+ async function update(){
+  if(updating)return;
+  updating=true;
+  $('financeUpdateNow').disabled=$('financeUpdateLater').disabled=settingsButton.disabled=true;
+  $('financeUpdateText').textContent=status.textContent=unsynced()?'Saving your changes…':'Updating…';
+  // Edits are already stored on this device. Give their cloud save a moment to finish first.
+  for(let i=0;i<20&&unsynced();i++)await new Promise(done=>setTimeout(done,300));
+  try{sessionStorage.setItem(TRIED,newest.version)}catch{}
+  location.reload();
+ }
+ $('financeUpdateNow').onclick=update;
+ $('financeUpdateLater').onclick=()=>{later=newest.version;show()};
+ settingsButton.onclick=()=>available()?update():check(true);
+ document.addEventListener('visibilitychange',()=>check());
+ window.addEventListener('focus',()=>check());
+ window.addEventListener('online',()=>check());
+ setInterval(check,60*60*1000);
+ setTimeout(check,3000);
+})();
+</script>
 </body>
 </html>
 
