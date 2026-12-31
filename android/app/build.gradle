@@ -12,12 +12,24 @@ android {
         targetSdk 34
         versionCode 1
         versionName '1.0.0'
+        buildConfigField 'String', 'FINANCE_URL', '"https://finances.jhamal16.workers.dev/"'
+        manifestPlaceholders = [cleartext: 'false']
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    buildFeatures { buildConfig true }
     buildTypes {
+        debug {
+            // The update test points a debug build at a page on the test machine:
+            // gradle :app:assembleDebug -PfinanceTestUrl=http://localhost:8788/
+            if (project.hasProperty('financeTestUrl')) {
+                applicationIdSuffix '.updatetest'
+                buildConfigField 'String', 'FINANCE_URL', "\"${project.property('financeTestUrl')}\""
+                manifestPlaceholders = [cleartext: 'true']
+            }
+        }
         release {
             minifyEnabled false
         }

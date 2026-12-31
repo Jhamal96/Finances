@@ -39,6 +39,15 @@ To verify production deployment, open all of these URLs and confirm none gives 4
 
 Note: A service worker being registered and notifications being allowed do not guarantee Chrome will display the toolbar Install chip. It may wait for engagement, skip it for already installed apps, or use a different installation UI. Installing the site does not replace account sync or JSON backups.
 
+## Over-the-air updates
+
+The Android, Windows, Mac, iPhone and web apps all show the deployed page, so a page change needs no new install. Each deploy publishes `version.json` with a release number. Open apps compare it with their own when they regain focus and every hour, then offer **Update**. **Settings → App version** checks on demand.
+
+- `wrangler deploy` stamps the release number through `scripts/stamp-release.mjs`. After editing `public/index.html`, run `node scripts/stamp-release.mjs` before committing, because it also updates the root copy and CI checks both.
+- Apps already open when this first ships must be reopened once. Updates after that are offered inside the app.
+- Changes to the apps themselves (`android/`, `desktop/`, `native/`) still need a new installer.
+- Tests: `python tests/app_update.py` in a browser, and `tests/app-update-android.mjs` on an emulator through the **App update test** workflow.
+
 ## What this version adds
 
 - First screen: **Log In / Sign Up / Forgot Password / Forgot Username**.
